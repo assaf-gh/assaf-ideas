@@ -1,0 +1,1541 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}input[type=email]{background:var(--surface,#fff);border:1px solid var(--line,#d5dce3);border-radius:8px;padding:7px 10px;min-height:40px;color:var(--fg,#16212b);width:100%;font:inherit}</style>
+<title>راصد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;700&display=swap">
+<style>
+/* Layout: a working ledger — header with month picker, three tabs (upload / ideas / monthly report), RTL throughout */
+:root{
+  --bg:#0a0a0a; --surface:#141414; --surface-2:#1d1b17; --line:#2f2a1f;
+  --fg:#f3eee3; --muted:#a99f8a; --accent:#d4af37; --accent-fg:#0a0a0a; --accent-soft:#2a2410;
+  --a:#5cc794; --a-soft:#14301f; --b:#e8b04b; --b-soft:#3a2b10; --c:#ec7f7f; --c-soft:#3d1c1c;
+  --font-display:"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif;
+  --font-body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+  --radius:10px; color-scheme:dark;
+}
+h1{color:var(--accent)}
+.tab[aria-selected=true]{color:var(--accent)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+h1{font-family:var(--font-display);font-size:1.6rem;margin:0;font-weight:700;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.92rem}
+.field{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
+input,select,button{font:inherit;color:inherit}
+input[type=month],input[type=text],select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:40px;color:var(--fg)}
+input:focus-visible,select:focus-visible,button:focus-visible,.drop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{background:none;border:0;padding:10px 16px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 14px;cursor:pointer;min-height:40px;font-weight:500}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--c);border-color:var(--c)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:32px;padding:3px 10px;font-size:.85rem}
+.panel{display:grid;gap:16px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.drop{border:2px dashed var(--line);border-radius:var(--radius);background:var(--surface);padding:28px 16px;text-align:center;cursor:pointer;display:grid;gap:6px;justify-items:center}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop strong{font-family:var(--font-display);font-size:1.05rem}
+.drop small{color:var(--muted)}
+.drop{padding:14px 16px}
+.drop.main{padding:26px 16px;border-color:var(--accent);border-style:solid;background:var(--surface)}
+.drop.main small{line-height:1.8}
+.pastebox{min-height:120px;max-height:160px;overflow:hidden;border:2px dashed var(--accent);border-radius:var(--radius);background:var(--accent-soft);padding:16px;display:grid;place-items:center;text-align:center;font-family:var(--font-display);font-size:1.05rem;cursor:text;caret-color:transparent;color:var(--fg)}
+.pastebox:empty::before{content:attr(data-ph);color:var(--accent);font-weight:500}
+.pastebox:focus{outline:none;border-style:solid;box-shadow:0 0 0 3px var(--accent-soft)}
+.pastebox:focus:empty::before{content:"جاهز — اضغط Ctrl + V الحين"}
+.pastebox.over{background:var(--surface)}
+.notice{background:var(--accent-soft);border-radius:8px;padding:10px 14px;font-size:.9rem}
+.notice.warn{background:var(--b-soft)}
+.queue{display:grid;gap:12px}
+.qitem{display:grid;grid-template-columns:200px 1fr;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.qitem img{width:100%;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);cursor:zoom-in}
+.slidetext{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:.84rem;white-space:pre-wrap;overflow:auto;max-height:220px;overflow-wrap:anywhere;min-width:0}
+.card .slidetext{border:0;border-radius:0;aspect-ratio:16/10;max-height:none;margin:0}
+.qbody{display:grid;gap:10px;min-width:0;align-content:start}
+.qrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.qrow .field{flex:1 1 180px}
+.qrow .field input,.qrow .field select{width:100%}
+.status{font-size:.85rem;color:var(--muted)}
+.status.err{color:var(--c)}
+.status.ok{color:var(--a)}
+.ai-note{font-size:.84rem;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:6px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.grades{display:inline-flex;gap:6px}
+.g{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-family:var(--font-display);font-weight:700;font-size:1.05rem;cursor:pointer;direction:ltr}
+.g[data-g=A][aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--surface)}
+.g[data-g=B][aria-pressed=true]{background:var(--b);border-color:var(--b);color:var(--surface)}
+.g[data-g=C][aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--surface)}
+.badge{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:7px;font-family:var(--font-display);font-weight:700;direction:ltr}
+.badge.A{background:var(--a-soft);color:var(--a)} .badge.B{background:var(--b-soft);color:var(--b)} .badge.C{background:var(--c-soft);color:var(--c)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.card img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;background:var(--surface-2);cursor:zoom-in;display:block}
+.card .cb{padding:10px 12px;display:grid;gap:6px;align-content:start}
+.card .who{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .who b{font-weight:600}
+.card .ttl{font-size:.9rem;overflow-wrap:anywhere}
+.card .evalrow{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)}
+.card .evalrow select{min-height:30px;padding:2px 8px;font-size:.82rem;flex:1;min-width:0}
+.card .src{font-size:.82rem;color:var(--accent);text-decoration:none;font-weight:500;justify-self:start}
+.card .src:hover{text-decoration:underline}
+.card .links{display:grid;gap:4px}
+.card .lnk{display:flex;gap:6px;align-items:baseline;font-size:.8rem;color:var(--accent);text-decoration:none;min-width:0}
+.card .lnk b{font-weight:600;white-space:nowrap}
+.card .lnk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:var(--muted)}
+.card .lnk:hover span{text-decoration:underline;color:var(--accent)}
+.card .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:32px 20px;text-align:center;color:var(--muted);display:grid;gap:6px}
+.empty strong{color:var(--fg);font-family:var(--font-display);font-size:1.05rem}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.kpi span{display:block;font-size:.8rem;color:var(--muted)}
+.kpi b{font-family:var(--font-display);font-size:1.6rem;font-variant-numeric:tabular-nums}
+.kpi.A b{color:var(--a)} .kpi.B b{color:var(--b)} .kpi.C b{color:var(--c)}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:.8rem;color:var(--muted);font-weight:600;background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.num{text-align:center;font-weight:600}
+td.num.A{color:var(--a)} td.num.B{color:var(--b)} td.num.C{color:var(--c)}
+.pct{display:inline-block;min-width:52px;padding:2px 8px;border-radius:6px;font-family:var(--font-display);direction:ltr}
+.pct.mob,.mobn{display:none}
+@media (max-width:640px){.pct.mob,.mobn{display:inline} .pct.mob{display:inline-block} table.rt td.pc{display:none}}
+.pct.A{background:var(--a-soft);color:var(--a)} .pct.B{background:var(--b-soft);color:var(--b)} .pct.C{background:var(--c-soft);color:var(--c)}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-2);min-width:120px;direction:ltr}
+.stack i{display:block;height:100%}
+.stack .A{background:var(--a)} .stack .B{background:var(--b)} .stack .C{background:var(--c)}
+.emp-list{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:.88rem}
+.chip button{border:0;background:var(--surface-2);border-radius:999px;width:24px;height:24px;cursor:pointer;color:var(--muted);line-height:1}
+.chip button.confirm{background:var(--c);color:var(--surface)}
+details.emp{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px}
+details.emp summary{cursor:pointer;font-weight:600}
+details.emp .inner{display:grid;gap:10px;margin-top:10px}
+.lightbox{position:fixed;inset:0;background:rgba(5,10,15,.85);display:grid;place-items:center;z-index:50;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));cursor:zoom-out}
+.lightbox img{max-height:92vh;max-width:100%;border-radius:6px}
+.legend{display:flex;gap:14px;font-size:.82rem;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+html,body{max-width:100%;overflow-x:hidden}
+img{max-width:100%}
+@media (max-width:640px){
+  body{font-size:14px}
+  .wrap{padding-block:12px 32px;gap:14px}
+  header.top{flex-direction:column;align-items:stretch;gap:10px}
+  header.top .field,header.top input{width:100%}
+  h1{font-size:1.3rem}
+  .sub{font-size:.85rem}
+  .tabs{gap:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;border-bottom:0;gap:6px}
+  .tab{padding:9px 6px;font-size:.88rem;border:1px solid var(--line);border-radius:8px;margin:0;background:var(--surface)}
+  .tab[aria-selected=true]{border-color:var(--accent);background:var(--accent-soft)}
+  .tab[hidden]{display:none}
+  .bar{gap:8px}
+  .bar>.field,.bar>label{flex:1 1 100%!important;min-width:0}
+  .bar select,.bar input{width:100%}
+  .bar>.btn{flex:1 1 auto}
+  .qitem{grid-template-columns:1fr;padding:10px}
+  .cards{grid-template-columns:1fr;gap:10px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:10px 12px}
+  .kpi b{font-size:1.3rem}
+  .drop.main{padding:18px 12px}
+  .drop.main strong{font-size:.95rem}
+  .pastebox{min-height:90px;font-size:.95rem}
+  /* report table -> stacked cards */
+  .tablewrap{overflow:visible;background:none;border:0}
+  table.rt{min-width:0}
+  table.rt thead{display:none}
+  table.rt,table.rt tbody{display:block}
+  table.rt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:10px}
+  table.rt td{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border:0;text-align:center}
+  table.rt td::before{content:attr(data-l);font-size:.72rem;color:var(--muted);font-weight:500}
+  table.rt td.rk{display:none}
+  table.rt td.nm{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;font-size:1rem;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  table.rt td.nm::before{content:none}
+  table.rt td.dist{grid-column:1/-1}
+  table.rt td.dist::before{content:none}
+  table.rt td.dist .stack{width:100%;min-width:0}
+}
+input[type=url]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:40px;color:var(--fg);width:100%}
+textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:64px;width:100%;resize:vertical}
+textarea:focus-visible,input[type=url]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;justify-self:start}
+.seg button{border:0;background:var(--surface);padding:7px 16px;min-height:40px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:grid;gap:12px}
+.box h2,.h2{font-family:var(--font-display);font-size:1.1rem;margin:0;font-weight:700}
+.sublist{display:grid;gap:10px}
+.sbm{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:grid;gap:8px;min-width:0}
+.sbm .hd{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.sbm .hd b{font-weight:600}
+.kind{font-size:.75rem;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:1px 8px;white-space:nowrap}
+.st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st.pending{background:var(--b-soft);color:var(--b)} .st.returned{background:var(--a-soft);color:var(--a)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rvitems{display:grid;gap:6px}
+.rvitem{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px 10px;background:var(--surface-2);border-radius:8px;align-items:start}
+.badge.X{background:var(--surface);color:var(--muted);font-size:.78rem;font-family:var(--font-body)} .badge.N{background:var(--surface);color:var(--muted)}
+.rvrows{display:grid;gap:10px}
+.rvrow{display:grid;grid-template-columns:150px 1fr;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px}
+.rvrow .thumb{display:grid;gap:6px;align-content:start}
+.rvrow .thumb img{width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.rvrow .thumb span{display:grid;place-items:center;aspect-ratio:16/10;background:var(--surface-2);border-radius:6px;color:var(--muted);font-size:.8rem;text-align:center;padding:4px}
+.rvrow input[type=text]{width:100%}
+.g.x{width:auto;padding:0 10px;font-family:var(--font-body);font-size:.85rem;font-weight:600}
+.g.x[aria-pressed=true]{background:var(--muted);border-color:var(--muted);color:var(--surface)}
+table.pt{min-width:0}
+table.pt select{min-height:34px;padding:3px 8px;max-width:100%}
+.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
+.chk input{width:18px;height:18px}
+@media (max-width:640px){
+  .rvrow{grid-template-columns:1fr}
+  .rvrow .thumb{grid-template-columns:110px 1fr;align-items:start}
+  table.pt th,table.pt td{padding:8px 8px;font-size:.85rem}
+  .tablewrap.ptw{overflow-x:auto;background:var(--surface);border:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" dir="rtl" lang="ar">
+  <header class="top">
+    <div>
+      <h1>راصد</h1>
+      <p class="sub" id="subline"></p>
+    </div>
+    <label class="field" id="monthField" hidden>شهر التقييم
+      <input type="month" id="month">
+    </label>
+  </header>
+
+  <div id="banner" class="notice warn" hidden></div>
+  <div id="noAccess" class="notice warn" hidden>حسابك ما عنده صلاحية على هذه النافذة. اطلب من عزام يشاركك بصلاحية «مساهم» لرفع ملفاتك.</div>
+  <div id="roNote" class="notice" hidden>وضع المشاهدة فقط — تقدر تتابع الأفكار والتقرير بدون تعديل.</div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="mine" aria-selected="false" hidden>ملفاتي</button>
+    <button class="tab" role="tab" data-tab="upload" aria-selected="false" hidden>رفع أفكار</button>
+    <button class="tab" role="tab" data-tab="review" aria-selected="false" hidden>جاري المراجعة <span id="reviewCount"></span></button>
+    <button class="tab" role="tab" data-tab="ideas" aria-selected="false" hidden>الأفكار المسجّلة <span id="ideasCount"></span></button>
+    <button class="tab" role="tab" data-tab="applied" aria-selected="false" hidden>الأفكار المطبّقة <span id="appliedCount"></span></button>
+    <button class="tab" role="tab" data-tab="report" aria-selected="false" hidden>التقرير الشهري</button>
+    <button class="tab" role="tab" data-tab="perms" aria-selected="false" hidden>الصلاحيات</button>
+  </nav>
+
+  <!-- EMPLOYEE: MY FILES -->
+  <section class="panel" id="p-mine" hidden>
+    <div class="box">
+      <label class="field" style="max-width:360px">اسمك
+        <select id="meEmp"></select>
+      </label>
+      <div class="status" id="meHint"></div>
+    </div>
+    <form class="box" id="subForm" novalidate>
+      <h2>إرسال ملف أفكار للمراجعة</h2>
+      <div class="seg" role="group" aria-label="نوع الملف"><button type="button" data-kind="link" aria-pressed="true">رابط</button><button type="button" data-kind="pdf" aria-pressed="false">ملف PDF</button></div>
+      <label class="field" id="subUrlF">رابط الملف (Canva أو Google Slides أو Google Drive)
+        <input type="url" id="subUrl" dir="ltr" placeholder="https://" autocomplete="off">
+      </label>
+      <div id="subPdfF" hidden>
+        <div class="drop" id="subDrop" tabindex="0" role="button" aria-label="اختيار ملف PDF"><strong id="subPdfName">اختر ملف PDF أو اسحبه هنا</strong><small>الحد الأعلى 20 ميجابايت</small><input type="file" id="subPdf" accept="application/pdf,.pdf" hidden></div>
+        <div class="notice warn" id="subPdfNo" hidden>رفع ملفات PDF مباشرة غير متاح لحسابك حالياً. ارفع الملف على Google Drive، وأرسل رابطه من خيار «رابط».</div>
+      </div>
+      <label class="field">ملاحظة للمراجع (اختياري)
+        <textarea id="subNote" rows="2"></textarea>
+      </label>
+      <div class="acts"><button class="btn primary" type="submit" id="subBtn">إرسال للمراجعة</button><span class="status" id="subStatus"></span></div>
+    </form>
+    <h2 class="h2">ملفاتي</h2>
+    <div class="sublist" id="mineList"></div>
+  </section>
+
+  <!-- ADMIN: REVIEW QUEUE -->
+  <section class="panel" id="p-review" hidden>
+    <div id="rvListWrap" class="panel">
+      <div class="bar">
+        <label class="field">الحالة
+          <select id="rvStatus"><option value="pending">جاري المراجعة</option><option value="returned">تمت المراجعة</option><option value="all">الكل</option></select>
+        </label>
+        <label class="field" style="flex:0 1 240px">الموظف
+          <select id="rvEmp"></select>
+        </label>
+      </div>
+      <div class="sublist" id="rvList"></div>
+    </div>
+    <div id="rvEdit" class="panel" hidden></div>
+    <input type="file" id="rvImg" accept="image/*" hidden>
+  </section>
+
+  <!-- OWNER: PERMISSIONS -->
+  <section class="panel" id="p-perms" hidden>
+    <div class="box" id="importBox">
+      <h2>استيراد البيانات من نسخة Claude</h2>
+      <div class="status">اختر ملف البيانات (zip) اللي نزّلته من تبويب «الصلاحيات» في نسخة Claude. تقدر تعيد الاستيراد بأمان، وما يتكرر شيء.</div>
+      <div class="acts"><input type="file" id="impFile" accept=".zip,application/zip" hidden><button class="btn primary" type="button" id="impBtn">اختيار الملف والاستيراد</button><span class="status" id="impMsg"></span></div>
+    </div>
+    <form class="box" id="invForm" novalidate>
+      <h2>دعوة شخص جديد</h2>
+      <div class="bar">
+        <label class="field" style="flex:2 1 240px">الإيميل
+          <input type="email" id="invEmail" dir="ltr" placeholder="name@assaf.com" autocomplete="off">
+        </label>
+        <label class="field" style="flex:1 1 220px">الدور
+          <select id="invRole"></select>
+        </label>
+        <label class="field" style="flex:1 1 180px" id="invEmpF" hidden>الموظف
+          <select id="invEmp"></select>
+        </label>
+      </div>
+      <label class="chk"><input type="checkbox" id="invSend" checked> أرسل له رابط الدخول على إيميله الحين</label>
+      <div class="acts"><button class="btn primary" type="submit" id="invBtn">إضافة ودعوة</button><span class="status" id="invMsg"></span></div>
+    </form>
+    <div class="notice">
+      • <b>مقيّم</b>: يرفع الأفكار ويراجع ملفات الموظفين ويقيّم ويشوف التقرير. &nbsp;• <b>مشاهد</b>: يشوف الأفكار والتقرير بدون تعديل.<br>
+      • <b>موظف</b>: يرفع ملفاته ويستلم ملاحظاتك فقط، ولا يقدر يوصل للتقييمات المسجّلة ولا التقرير. &nbsp;• <b>بدون صلاحية</b>: ما يشوف أي شيء.<br>
+      أي تغيير في الدور يتطبق عليه مباشرة.
+    </div>
+    <div class="notice warn" id="permWait" hidden></div>
+    <div id="permReq"></div>
+    <h2 class="h2">الأعضاء</h2>
+    <div id="permEditors"></div>
+  </section>
+
+  <!-- UPLOAD -->
+  <section class="panel" id="p-upload" hidden>
+    <details class="emp" id="empBox">
+      <summary>الموظفون (<span id="empCount">0</span>)</summary>
+      <div class="inner">
+        <form id="empForm" class="bar">
+          <label class="field" style="flex:1 1 220px">اسم موظف جديد
+            <input type="text" id="empName" placeholder="مثال: سارة العتيبي" autocomplete="off">
+          </label>
+          <button class="btn primary" type="submit">إضافة</button>
+        </form>
+        <div class="emp-list" id="empList"></div>
+      </div>
+    </details>
+
+    <div class="bar">
+      <label class="field" style="flex:1 1 240px">صاحب الأفكار التي سترفعها
+        <select id="defaultEmp"></select>
+      </label>
+      <label class="field" style="flex:1 1 200px">مسؤول التقييم
+        <select id="evaluator"></select>
+      </label>
+    </div>
+
+    <div class="drop main" id="drop" tabindex="0" role="button" aria-label="رفع ملف العرض">
+      <strong>ارفع ملف العرض من Google Slides (‎.pptx) — كل السلايدات مرة وحدة</strong>
+      <small>في Google Slides: ملف ← تنزيل ← Microsoft PowerPoint (.pptx)، ثم اسحب الملف هنا أو اضغط للاختيار.<br>التقييم يُقرأ من ملاحظات المتحدث لكل سلايد مباشرة، واسم الموظف يُختار تلقائياً إذا كان مكتوباً في السلايد.</small>
+      <input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/*" multiple hidden>
+    </div>
+    <div class="pastebox" id="pasteBox" contenteditable="true" role="textbox" aria-label="مربع اللصق" data-ph="أو الصق هنا: اضغط داخل المربع ثم Ctrl + V (صورة أو نص سلايد)"></div>
+    <div class="status" id="pasteInfo">كل سلايد = فكرة واحدة.</div>
+
+    <div class="bar" id="queueBar" hidden>
+      <button class="btn primary" id="saveAll">حفظ كل الجاهز</button>
+      <button class="btn" id="clearQueue">مسح القائمة</button>
+      <span class="status" id="queueStatus"></span>
+    </div>
+    <div class="queue" id="queue"></div>
+  </section>
+
+  <!-- IDEAS -->
+  <section class="panel" id="p-ideas" hidden>
+    <div class="bar">
+      <label class="field" style="flex:1 1 200px">الموظف
+        <select id="fEmp"></select>
+      </label>
+      <label class="field">التقييم
+        <select id="fGrade"><option value="">الكل</option><option>A</option><option>B</option><option>C</option></select>
+      </label>
+      <label class="field" style="flex:0 1 200px">مسؤول التقييم
+        <select id="fEval"></select>
+      </label>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- APPLIED -->
+  <section class="panel" id="p-applied" hidden>
+    <p class="sub" style="margin:0">مقاطع الأفكار اللي تم تطبيقها ونشرها. تقييمها منفصل عن الأفكار المسجّلة، لكن نقاطها تدخل في التقرير الشهري.</p>
+    <div class="bar">
+      <label class="field" style="flex:1 1 200px">الموظف
+        <select id="aEmp"></select>
+      </label>
+      <label class="field">التقييم
+        <select id="aGrade"><option value="">الكل</option><option>A</option><option>B</option><option>C</option></select>
+      </label>
+    </div>
+    <div class="cards" id="aCards"></div>
+  </section>
+
+  <!-- REPORT -->
+  <section class="panel" id="p-report" hidden>
+    <div class="bar">
+      <label class="field" style="flex:0 1 240px">مسؤول التقييم
+        <select id="rEval"></select>
+      </label>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="bar" style="justify-content:space-between">
+      <div class="legend"><span><i style="background:var(--a)"></i>A</span><span><i style="background:var(--b)"></i>B</span><span><i style="background:var(--c)"></i>C</span><span>النقاط: A = 2، B = 1، C = 0 · النسبة = النقاط ÷ (عدد الأفكار × 2)</span></div>
+      <button class="btn" id="csvBtn" hidden>تنزيل التقرير (CSV)</button>
+    </div>
+    <div id="reportBody"></div>
+    <div id="pubBox" class="panel" hidden>
+      <div class="bar">
+        <button class="btn primary" id="pubBtn" disabled>نشر التقرير</button>
+        <span class="status" id="pubMsg"></span>
+      </div>
+      <div class="status">ينشر نسخة ثابتة من التقرير الظاهر الحين (الشهر والمقيّم المختارين) على رابط يفتحه المدير بدون تسجيل دخول. أي تعديل بعدها ما يظهر له إلا لما تنشر من جديد.</div>
+      <div id="pubList" class="queue"></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="shim.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const now = new Date();
+const S = { db:null, assets:null, sample:null, downloads:null, imgLimits:null,
+  canEdit:false, employees:[], ideas:[], applied:[], aEmp:"", aGrade:"", queue:[], month:`${now.getFullYear()}-${pad(now.getMonth()+1)}`,
+  defaultEmp:"", fEmp:"", fGrade:"", fEval:"", rEval:"", evaluator:"", ready:false };
+const EVALUATORS = ["عزام الجربوع","عبدالرحمن عسيري"];
+try{ const v=localStorage.getItem("evaluator"); if(EVALUATORS.includes(v)) S.evaluator=v; }catch{}
+const evalOptions = (sel, allLabel) => (allLabel?`<option value="">${allLabel}</option>`:`<option value="">— اختر المقيّم —</option>`) + EVALUATORS.map(n=>`<option value="${esc(n)}"${n===sel?" selected":""}>${esc(n)}</option>`).join("");
+const byEval = i => !S.rEval || i.evaluator===S.rEval;
+const POINTS = {A:2,B:1,C:0};
+const monthLabel = m => { const [y,mo]=m.split("-"); return new Date(+y,+mo-1,1).toLocaleDateString("ar-u-nu-latn",{month:"long",year:"numeric"}); };
+const empName = id => S.employees.find(e=>e.id===id)?.name || "موظف محذوف";
+
+// ---------- tabs & roles ----------
+const MODE_TABS = { owner:["upload","review","ideas","applied","report","perms"], grader:["upload","review","ideas","applied","report"],
+  full:["ideas","applied","report"], employee:["mine"], none:[], pending:[], loading:[] };
+S.mode = "loading"; S.uid = null; S.isOwner = false; S.user = null;
+S.subs = {}; S.filesBy = {}; S.drafts = {}; S.roles = {}; S.seen = {}; S.names = {};
+S.myProfile = null; S.myFiles = []; S.rvFilter = "pending"; S.rvEmp = ""; S.rvOpen = null; S.rv = {};
+function selectTab(k){
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x.dataset.tab===k));
+  document.querySelectorAll("section.panel[id^='p-']").forEach(p => p.hidden = p.id!=="p-"+k);
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => selectTab(t.dataset.tab)));
+$("#month").value = S.month;
+$("#month").addEventListener("change", e => { if(e.target.value){ S.month = e.target.value; renderAll(); }});
+
+function applyRole(){
+  const allowed = MODE_TABS[S.mode] || [];
+  document.querySelectorAll(".tab").forEach(t => t.hidden = !allowed.includes(t.dataset.tab));
+  const cur = document.querySelector('.tab[aria-selected="true"]');
+  if(!cur || !allowed.includes(cur.dataset.tab)) selectTab(allowed[0] || "");
+  $(".tabs").hidden = allowed.length < 2;
+  $("#roNote").hidden = S.mode!=="full";
+  $("#noAccess").hidden = !["none","pending"].includes(S.mode);
+  $("#noAccess").textContent = S.mode==="pending" ? "تم تسجيل دخولك ✓ بانتظار عزام يحدد صلاحيتك. أول ما يحددها تفتح لك الصفحة تلقائياً."
+    : (S.noAccessMsg || "ما عندك صلاحية على هذه النافذة. تواصل مع عزام.");
+  $("#monthField").hidden = !["owner","grader","full"].includes(S.mode);
+  $("#subline").textContent = S.mode==="employee" ? "أرسل ملف أفكارك هنا، وبعد المراجعة توصلك الملاحظات في نفس الصفحة."
+    : ["owner","grader","full"].includes(S.mode) ? "ارفع الأفكار، راجع ملفات الموظفين، وتابع التقرير الشهري." : "";
+}
+function banner(msg){ const b=$("#banner"); b.hidden=!msg; b.textContent=msg||""; }
+applyRole();
+
+// ---------- capabilities ----------
+let coreOn = false;
+function startCore(){
+  if(coreOn) return; coreOn = true;
+  S.db.collection("ideas").onSnapshot(snap => {
+    S.ideas = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    S.ready = true; renderAll();
+  }, e => banner("تعذّر تحميل الأفكار: "+e.message));
+  S.db.collection("applied").onSnapshot(snap => {
+    S.applied = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    renderApplied(); renderReport();
+  }, e => banner("تعذّر تحميل الأفكار المطبّقة: "+e.message));
+}
+function enterMode(m){
+  S.mode = m; S.canEdit = m==="owner" || m==="grader";
+  applyRole();
+  if(["owner","grader","full"].includes(m)){ startCore(); startAdminExtras(); }
+  if(m==="employee") startEmployee();
+  if(!S.assets && S.canEdit) banner("رفع الصور غير متاح في هذا العرض.");
+  renderAll();
+}
+const ROLE_MODE = {grader:"grader", full:"full", employee:"employee", none:"none"};
+(async () => {
+  const [db, assets, sample, downloads, user] = await Promise.all(["db","assets","sample","downloads","user"].map(n => claude.use(n).catch(()=>null)));
+  Object.assign(S,{db,assets,sample,downloads,user});
+  const me = user ? await user.me().catch(()=>null) : null;
+  S.uid = me?.id || null; S.isOwner = !!me?.isOwner;
+  if(!db){ S.noAccessMsg = "لا يمكن الوصول إلى البيانات في هذا العرض. سجّل الدخول وافتح الصفحة من حسابك."; enterMode("none"); return; }
+  $("#csvBtn").hidden = !downloads;
+  if(sample){ sample.limits().then(l => { S.imgLimits = l?.images || null; }).catch(()=>{}); }
+  db.collection("employees").onSnapshot(snap => {
+    S.employees = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+    if(S.defaultEmp && !S.employees.some(e=>e.id===S.defaultEmp)) S.defaultEmp="";
+    renderAll();
+  }, e => { if(S.mode!=="none") banner("تعذّر تحميل الموظفين: "+e.message); });
+  if(S.isOwner){ enterMode("owner"); return; }
+  if(me?.canEdit && S.uid){
+    db.doc("seen/"+S.uid).get().then(s => { const d=s.data(); if(!d || Date.now()-(d.at||0) > 36e5) return db.doc("seen/"+S.uid).set({at:Date.now()}); }).catch(()=>{});
+    db.doc("roles/"+S.uid).onSnapshot(s => {
+      const m = ROLE_MODE[s.data()?.role] || "pending";
+      if(m!==S.mode) enterMode(m);
+    }, () => enterMode("pending"));
+    return;
+  }
+  enterMode(S.uid ? "employee" : "none");
+})();
+
+// ---------- employees ----------
+$("#empForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("#empName").value.trim();
+  if(!name || !S.db) return;
+  if(S.employees.some(x=>x.name===name)){ $("#empName").select(); return; }
+  try{ const ref = await S.db.collection("employees").add({name, createdAt:Date.now()}); S.defaultEmp ||= ref.id; $("#empName").value=""; }
+  catch(err){ banner("تعذّرت إضافة الموظف: "+err.message); }
+});
+let pendingDel = null;
+$("#empList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-del]"); if(!b) return;
+  const id = b.dataset.del;
+  if(pendingDel!==id){ pendingDel=id; renderEmployees(); setTimeout(()=>{ if(pendingDel===id){pendingDel=null;renderEmployees();} },3000); return; }
+  pendingDel=null;
+  try{ await S.db.doc("employees/"+id).delete(); }catch(err){ banner("تعذّر الحذف: "+err.message); }
+});
+$("#defaultEmp").addEventListener("change", e => { S.defaultEmp = e.target.value; });
+$("#evaluator").innerHTML = evalOptions(S.evaluator);
+$("#evaluator").addEventListener("change", e => { S.evaluator = e.target.value; try{ localStorage.setItem("evaluator", S.evaluator); }catch{} renderQueue(); });
+$("#fEval").innerHTML = evalOptions("", "الكل");
+$("#fEval").addEventListener("change", e => { S.fEval = e.target.value; renderIdeas(); });
+$("#rEval").innerHTML = evalOptions("", "كل المقيّمين");
+$("#rEval").addEventListener("change", e => { S.rEval = e.target.value; renderReport(); });
+
+function empOptions(sel, withAll){
+  return (withAll?`<option value="">${withAll}</option>`:`<option value="">— اختر الموظف —</option>`) +
+    S.employees.map(e=>`<option value="${esc(e.id)}"${e.id===sel?" selected":""}>${esc(e.name)}</option>`).join("");
+}
+function renderEmployees(){
+  $("#empCount").textContent = S.employees.length;
+  $("#empList").innerHTML = S.employees.length ? S.employees.map(e=>{
+    const n = S.ideas.filter(i=>i.employeeId===e.id).length;
+    const c = pendingDel===e.id;
+    return `<span class="chip">${esc(e.name)} <small style="color:var(--muted)">(${n})</small><button data-del="${esc(e.id)}" class="${c?"confirm":""}" title="${c?"اضغط مرة ثانية للتأكيد":"حذف"}" aria-label="حذف ${esc(e.name)}">${c?"✓":"×"}</button></span>`;
+  }).join("") : `<span class="status">لا يوجد موظفون بعد. أضف أول موظف بالأعلى.</span>`;
+  if(!S.employees.length) $("#empBox").open = true;
+  $("#defaultEmp").innerHTML = empOptions(S.defaultEmp);
+}
+
+// ---------- upload queue ----------
+const drop = $("#drop"), fileIn = $("#file");
+drop.addEventListener("click", () => fileIn.click());
+drop.addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fileIn.click(); }});
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop", e => routeFiles(e.dataTransfer.files));
+fileIn.addEventListener("change", () => { routeFiles(fileIn.files); fileIn.value=""; });
+
+const isPptx = f => /\.pptx$/i.test(f.name) || f.type==="application/vnd.openxmlformats-officedocument.presentationml.presentation";
+function routeFiles(list){
+  const arr=[...list];
+  const decks = arr.filter(isPptx), imgs = arr.filter(f=>f.type.startsWith("image/"));
+  const other = arr.filter(f=>!isPptx(f)&&!f.type.startsWith("image/"));
+  if(other.length) banner(`هذا النوع غير مدعوم: ${other.map(f=>f.name).join("، ")}. ارفع ملف ‎.pptx أو صور.`);
+  decks.forEach(readDeck);
+  if(imgs.length) addFiles(imgs);
+}
+
+// ---- PPTX: read slide text + speaker notes in the browser ----
+const xml = s => new DOMParser().parseFromString(s, "application/xml");
+const relsMap = doc => Object.fromEntries([...doc.getElementsByTagName("Relationship")].map(r=>[r.getAttribute("Id"),{target:r.getAttribute("Target"),type:r.getAttribute("Type")}]));
+const resolve = (base, rel) => { const parts = base.split("/").slice(0,-1); for(const p of rel.split("/")){ if(p==="..") parts.pop(); else if(p!==".") parts.push(p); } return parts.join("/"); };
+function shapeTexts(doc){
+  // returns [{ph, text}] per shape
+  return [...doc.getElementsByTagName("p:sp")].map(sp=>{
+    const ph = sp.getElementsByTagName("p:ph")[0];
+    const text = [...sp.getElementsByTagName("a:p")].map(p=>[...p.getElementsByTagName("a:t")].map(t=>t.textContent).join("")).join("\n").trim();
+    return { ph: ph ? (ph.getAttribute("type")||"body") : "", text };
+  }).filter(s=>s.text);
+}
+function findGrade(notes){
+  const hits = new Set();
+  const re = /(?:^|[^A-Za-z])([ABC])(?:[+\-])?(?=$|[^A-Za-z])/g; let m;
+  while((m=re.exec(notes))) hits.add(m[1]);
+  return hits.size===1 ? [...hits][0] : "";
+}
+function guessEmployee(text){
+  const t = text.replace(/\s+/g," ");
+  const hits = S.employees.filter(e=>e.name && t.includes(e.name));
+  if(hits.length===1) return hits[0].id;
+  if(hits.length>1) return hits.sort((a,b)=>b.name.length-a.name.length)[0].id;
+  return "";
+}
+async function readDeck(file){
+  if(!S.db){ banner("لا يمكن الحفظ في هذا العرض."); return; }
+  if(typeof JSZip==="undefined"){ banner("تعذّر تحميل قارئ ملفات PowerPoint. أعد تحميل الصفحة."); return; }
+  pinfo.textContent = `جارٍ قراءة ${file.name}…`;
+  try{
+    const zip = await JSZip.loadAsync(file);
+    const read = p => zip.file(p)?.async("string");
+    const pres = xml(await read("ppt/presentation.xml"));
+    const presRels = relsMap(xml(await read("ppt/_rels/presentation.xml.rels")));
+    const ids = [...pres.getElementsByTagName("p:sldId")].map(n=>n.getAttribute("r:id"));
+    let n=0, auto=0;
+    for(const rid of ids){
+      const rel = presRels[rid]; if(!rel) continue;
+      const slidePath = resolve("ppt/presentation.xml", rel.target);
+      const sx = await read(slidePath); if(!sx) continue;
+      n++;
+      const shapes = shapeTexts(xml(sx));
+      const title = (shapes.find(s=>s.ph==="title"||s.ph==="ctrTitle")?.text || shapes[0]?.text || "").split("\n")[0].slice(0,140);
+      const slideText = shapes.map(s=>s.text).join("\n");
+      let notes = "";
+      const srels = await read(slidePath.replace(/slides\/(slide\d+\.xml)$/,"slides/_rels/$1.rels"));
+      // links: hyperlinks attached to text runs + URLs typed in the slide text
+      const found = [];
+      if(srels){
+        const rm = relsMap(xml(srels)), sdoc = xml(sx);
+        for(const r of [...sdoc.getElementsByTagName("a:r")]){
+          const h = r.getElementsByTagName("a:hlinkClick")[0]; const id = h && h.getAttribute("r:id");
+          const tgt = id && rm[id]?.target; if(tgt && /^https?:/i.test(tgt)) found.push({url:tgt, label:r.textContent.trim()});
+        }
+      }
+      found.push(...extractUrls(slideText).map(url=>({url})));
+      const links = cleanLinks(found, slideText);
+      if(srels){
+        const nrel = Object.values(relsMap(xml(srels))).find(r=>/notesSlide$/.test(r.type||""));
+        if(nrel){ const nx = await read(resolve(slidePath, nrel.target)); if(nx) notes = shapeTexts(xml(nx)).filter(s=>s.ph!=="sldNum"&&s.ph!=="hdr"&&s.ph!=="ftr"&&s.ph!=="dt").map(s=>s.text).join("\n").trim(); }
+      }
+      const inSlide = (slideText.match(/(?:ملاحظات|التقييم|تقييم)\s*[:：\-–]?\s*([ABC])(?![A-Za-z])/) || [])[1] || "";
+      const grade = findGrade(notes) || inSlide;
+      if(!findGrade(notes) && inSlide) notes = notes || (slideText.match(/ملاحظات[\s\S]{0,200}$/)||[""])[0].trim();
+      const emp = guessEmployee(slideText+"\n"+notes) || S.defaultEmp;
+      if(grade) auto++;
+      S.queue.push({ id:++qid, name:`${file.name} · سلايد ${n}`, blob:null, preview:"", text:slideText.slice(0,20000),
+        status: grade ? "ready" : "pending", employeeId:emp, grade, title, notes:notes.slice(0,1000),
+        confidence: grade ? "high" : "", fromNotes:true, links,
+        hint: grade ? "التقييم مقروء من ملاحظات المتحدث" : (notes ? "" : "لا توجد ملاحظات متحدث في هذا السلايد") });
+    }
+    pinfo.textContent = `${file.name}: ${n} سلايد · ${auto} قُرئ تقييمها من الملاحظات مباشرة${n-auto?` · ${n-auto} يحللها الذكاء الاصطناعي`:""}`;
+    renderQueue(); runAI();
+  }catch(err){ banner(`تعذّرت قراءة ${file.name}. تأكد أنه ملف ‎.pptx صحيح. (${err?.message||err})`); }
+}
+const pbox = $("#pasteBox"), pinfo = $("#pasteInfo");
+pbox.addEventListener("beforeinput", e => { if(!/^insertFrom/.test(e.inputType)) e.preventDefault(); });
+document.addEventListener("paste", e => {
+  if(!S.canEdit) return;
+  if(S.rvOpen && !$("#p-review").hidden){ editorPaste(e); return; }
+  const cd = e.clipboardData;
+  const tgt = e.target; const inField = tgt && (tgt.tagName==="INPUT"||tgt.tagName==="TEXTAREA") && tgt.type!=="file";
+  const types = [...(cd?.types||[])];
+  let f = cd ? [...(cd.items||[])].filter(it=>it.kind==="file" && it.type.startsWith("image/")).map(it=>it.getAsFile()).filter(Boolean) : [];
+  if(!f.length && cd) f = [...(cd.files||[])].filter(x=>x.type.startsWith("image/"));
+  const html = cd?.getData("text/html") || "", plain = cd?.getData("text/plain") || "";
+  // Text pasted into a normal text box stays a normal paste
+  if(!f.length && inField) return;
+  pinfo.textContent = `آخر لصق ${new Date().toLocaleTimeString("en-GB")} · وصل: ${f.length?f.length+" صورة":""}${html?" HTML ("+html.length+" حرف)":""}${plain?" نص ("+plain.length+" حرف)":""}${!f.length&&!html&&!plain?" لا شيء مقروء":""} · الأنواع: ${types.join(", ")||"—"}`;
+  document.querySelector('.tab[data-tab="upload"]').click();
+  if(!f.length && !html && !plain && tgt===pbox){
+    // Let the browser insert whatever it can into the box, then read it
+    setTimeout(()=>{ const h=pbox.innerHTML, t=pbox.innerText; pbox.innerHTML=""; handlePaste([], h, t, types); }, 60);
+    return;
+  }
+  e.preventDefault();
+  pbox.innerHTML="";
+  pbox.classList.add("over"); setTimeout(()=>pbox.classList.remove("over"),400);
+  handlePaste(f, html, plain, types);
+});
+
+async function handlePaste(files, html, plain, types){
+  const stamp = new Date().toLocaleTimeString("en-GB");
+  let text = "", imgs = [], remoteImgs = 0;
+  if(html){
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("style,script").forEach(n=>n.remove());
+    doc.querySelectorAll("p,div,li,br,tr,h1,h2,h3,h4,h5,h6").forEach(n=>n.append("\n"));
+    text = (doc.body?.textContent||"").replace(/[ \t ]+/g," ").replace(/\n\s*\n+/g,"\n").trim();
+    for(const im of doc.querySelectorAll("img")){
+      const src = im.getAttribute("src")||"";
+      if(src.startsWith("data:image/")){ try{ imgs.push(await (await fetch(src)).blob()); }catch{} }
+      else if(src) remoteImgs++;
+    }
+  }
+  if(!text) text = plain.trim();
+  const all = [...files, ...imgs].map((x,i,a)=> new File([x], `لصق-${stamp}${a.length>1?"-"+(i+1):""}.png`, {type:x.type||"image/png"}));
+  if(all.length){ await addFiles(all, text); return; }
+  if(text){ addTextItem(text, `لصق-${stamp}`, remoteImgs); return; }
+  banner(`ما وصلت صورة ولا نص من الحافظة (الأنواع المستلمة: ${types.join("، ")||"لا شيء"}). جرّب لقطة شاشة للسلايد مع الملاحظات (Win + Shift + S) ثم الصقها.`);
+}
+// ---- links found inside a slide (benchmark / reference / any URL) ----
+function extractUrls(t){ return (String(t||"").match(/https?:\/\/[^\s"'<>|()\[\]{}،]+/gi)||[]).map(u=>u.replace(/[.,!؟?…»]+$/,"")); }
+function linkLabel(url, text, given){
+  const g = String(given||"").trim();
+  if(g && !/^https?:/i.test(g) && g.length<=30 && !/^(الرابط|رابط|link)$/i.test(g)) return g;
+  const t = String(text||""), i = t.indexOf(url);
+  const before = (i>=0 ? t.slice(Math.max(0,i-80), i) : "").replace(/\s+/g," ");
+  if(/بنش\s*مارك|benchmark/i.test(before)) return "بنش مارك";
+  if(/ر[يى]فرنس|مرجع|reference/i.test(before)) return "الريفرنس";
+  if(g && /^(الرابط|رابط)$/.test(g)) return /بنش\s*مارك/.test(t) && !/ر[يى]فرنس/.test(t) ? "بنش مارك" : /ر[يى]فرنس/.test(t) ? "الريفرنس" : "رابط";
+  return "رابط";
+}
+function cleanLinks(list, text){
+  const out=[];
+  for(const l of list){
+    let url=String(l.url||"").trim(); if(!/^https?:\/\//i.test(url)) continue;
+    url=url.replace(/^http:\/\//i,"https://");
+    const dup = out.find(o=>o.url===url || o.url.startsWith(url) || url.startsWith(o.url));
+    if(dup){ if(url.length>dup.url.length) dup.url=url; if(l.label && dup.label==="رابط") dup.label=linkLabel(url,text,l.label); continue; }
+    out.push({url, label:linkLabel(url, text, l.label)});
+  }
+  return out.slice(0,12);
+}
+const shortUrl = u => { try{ const x=new URL(u); return (x.hostname.replace(/^www\./,"")+x.pathname).replace(/\/$/,"").slice(0,48); }catch{ return u.slice(0,48); } };
+
+function addTextItem(text, name, remoteImgs){
+  if(!S.db){ return; }
+  S.queue.push({ id:++qid, name, blob:null, preview:"", text:text.slice(0,20000), status:"pending", links:cleanLinks(extractUrls(text).map(url=>({url})), text),
+    employeeId:S.defaultEmp, grade:"", title:"", notes:"", confidence:"", hint: remoteImgs? "صور السلايد نفسها ما تنقل بالنسخ من Google Slides، فتم حفظ النص فقط.":"" });
+  renderQueue(); runAI();
+}
+
+let qid = 0, running = false;
+async function addFiles(list, text=""){
+  const files = [...list].filter(f=>f.type.startsWith("image/"));
+  if(!files.length) return;
+  if(!S.assets){ banner("رفع الصور متاح للمالك والمحررين فقط."); return; }
+  for(const f of files){
+    const blob = await shrink(f);
+    const tx = files.length===1?text.slice(0,20000):"";
+    S.queue.push({ id:++qid, name:f.name, blob, preview:URL.createObjectURL(blob), text:tx, status:"pending", links:cleanLinks(extractUrls(tx).map(url=>({url})), tx),
+      employeeId:S.defaultEmp, grade:"", title:"", notes:"", confidence:"" });
+  }
+  renderQueue(); runAI();
+}
+async function shrink(file){
+  try{
+    const bmp = await createImageBitmap(file);
+    const max = 2400, k = Math.min(1, max/Math.max(bmp.width,bmp.height));
+    if(k===1 && file.size < 4e6 && /jpe?g|png|webp/.test(file.type)) return file;
+    const c = document.createElement("canvas"); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+    const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",0.9));
+  }catch{ return file; }
+}
+
+const PROMPT = `You are reading a screenshot of a presentation slide that describes an employee's idea. The screenshot may also show the PowerPoint/Keynote/Google Slides speaker-notes area (usually below the slide, labelled "Notes", "ملاحظات", or similar).
+Task:
+1. Find the evaluation grade written in the notes section. It is one letter: A, B or C (it may appear as "A", "تقييم: B", "Grade - C", "التقييم C", Arabic letters are not used). Only take a grade from the notes area. If no notes area is visible, use a grade clearly written as an evaluation mark elsewhere, and set confidence to "low". If none exists, grade is null.
+2. Give a short title for the idea (max 10 words) in the slide's language, based on the slide content.
+3. Copy the notes text exactly as written (max 400 characters); empty string if none.
+4. List every web link written on the slide (benchmark / reference / any URL), copied exactly, with its label as written next to it ("بنش مارك", "الريفرنس", or "رابط"). Only include links you can read fully; empty array if none.
+Reply with JSON only, no prose: {"grade":"A"|"B"|"C"|null,"title":string,"notes":string,"confidence":"high"|"medium"|"low","links":[{"url":string,"label":string}]}`;
+
+const TEXT_PROMPT = `Below is text copied from one presentation slide (for example copied from Google Slides). It describes an employee's idea and may include the slide's speaker notes, where the evaluator wrote a grade.
+Task:
+1. Find the evaluation grade: one letter A, B or C (it may appear as "A", "تقييم: B", "Grade - C", "التقييم C"). Prefer a grade in the notes or written as an evaluation mark. Ignore letters that are clearly part of normal words, bullet labels (like "A)" in a list of options) or names. If none exists, grade is null.
+2. Give a short title for the idea (max 10 words) in the slide's language.
+3. Copy the notes / evaluation text exactly as written (max 400 characters); empty string if you cannot tell which part is the notes.
+Set confidence "high" only if the grade is clearly marked as an evaluation.
+4. List every web link written on the slide (benchmark / reference / any URL), copied exactly, with its label as written next to it ("بنش مارك", "الريفرنس", or "رابط"). Only include links you can read fully; empty array if none.
+Reply with JSON only, no prose: {"grade":"A"|"B"|"C"|null,"title":string,"notes":string,"confidence":"high"|"medium"|"low","links":[{"url":string,"label":string}]}`;
+
+async function runAI(){
+  if(running) return; running = true;
+  try{
+    let item;
+    while((item = S.queue.find(q=>q.status==="pending"))){
+      if(!S.sample){ item.status="manual"; item.err="الذكاء الاصطناعي غير متاح هنا، اختر التقييم يدوياً."; renderQueue(); continue; }
+      item.status="analyzing"; renderQueue();
+      try{
+        const r = item.blob
+          ? await S.sample.json(PROMPT + (item.text ? `\n\nText copied together with the image (may contain the notes):\n"""${item.text}"""` : ""), { images:[item.blob], modelTier:"default" })
+          : await S.sample.json(TEXT_PROMPT + `\n\nSlide content:\n"""${item.text}"""` + (item.fromNotes ? `\n\nSpeaker notes of this slide:\n"""${item.notes||"(none)"}"""` : ""), { modelTier:"default" });
+        const g = String(r?.grade||"").trim().toUpperCase();
+        item.grade = ["A","B","C"].includes(g) ? g : "";
+        item.title = item.title || String(r?.title||"").slice(0,140);
+        item.notes = item.fromNotes ? item.notes : String(r?.notes||"");
+        item.confidence = r?.confidence||"";
+        if(Array.isArray(r?.links)) item.links = cleanLinks([...(item.links||[]), ...r.links.map(l=>typeof l==="string"?{url:l}:{url:l?.url,label:l?.label})], item.text||"");
+        item.status = item.grade ? "ready" : "manual";
+        item.err = item.grade ? "" : "لم يُعثر على تقييم في الملاحظات. اختره يدوياً.";
+      }catch(err){
+        item.status="manual";
+        item.err = err?.code==="not_granted" ? "لم يُسمح باستخدام Claude. اختر التقييم يدوياً." :
+                   err?.code==="rate_limited" ? "طلبات كثيرة، انتظر قليلاً ثم اختر التقييم يدوياً أو أعد المحاولة." :
+                   "تعذّر التحليل: "+(err?.message||"خطأ غير معروف");
+        if(err?.code==="rate_limited"){ renderQueue(); break; }
+      }
+      renderQueue();
+    }
+  } finally { running=false; }
+}
+
+$("#queue").addEventListener("click", async e => {
+  const el = e.target.closest("[data-q]"); if(!el) return;
+  const item = S.queue.find(q=>q.id===+el.dataset.q); if(!item) return;
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if(e.target.tagName==="IMG"){ lightbox(item.preview); return; }
+  if(act==="g"){ item.grade = e.target.closest("[data-g]").dataset.g; if(item.status==="manual") item.status="ready"; renderQueue(); }
+  if(act==="save") saveItem(item);
+  if(act==="retry"){ item.status="pending"; item.err=""; renderQueue(); runAI(); }
+  if(act==="remove"){ URL.revokeObjectURL(item.preview); S.queue = S.queue.filter(q=>q!==item); renderQueue(); }
+});
+$("#queue").addEventListener("input", e => {
+  const el = e.target.closest("[data-q]"); const item = el && S.queue.find(q=>q.id===+el.dataset.q); if(!item) return;
+  if(e.target.dataset.f==="title") item.title = e.target.value;
+  if(e.target.dataset.f==="emp"){ item.employeeId = e.target.value; renderQueue(); }
+});
+$("#saveAll").addEventListener("click", async () => {
+  for(const it of S.queue.filter(q=>canSave(q))) await saveItem(it);
+});
+$("#clearQueue").addEventListener("click", () => { S.queue.forEach(q=>URL.revokeObjectURL(q.preview)); S.queue=[]; renderQueue(); });
+
+const canSave = q => (q.status==="ready"||q.status==="manual") && q.grade && q.employeeId && S.evaluator;
+async function saveItem(item){
+  if(!canSave(item)) return;
+  item.status="saving"; renderQueue();
+  try{
+    const up = item.blob ? await S.assets.upload(item.blob) : null;
+    await S.db.collection("ideas").add({
+      employeeId:item.employeeId, employeeName:empName(item.employeeId), grade:item.grade, evaluator:S.evaluator,
+      title:item.title.trim(), notes:item.notes, aiConfidence:item.confidence||"manual",
+      assetId:up?.id||"", imageUrl:up?.url||"", slideText:(item.text||"").slice(0,8000), links:item.links||[],
+      month:S.month, createdAt:Date.now(), fileName:item.name
+    });
+    item.status="saved"; item.err="";
+    setTimeout(()=>{ URL.revokeObjectURL(item.preview); S.queue=S.queue.filter(q=>q!==item); renderQueue(); }, 1500);
+  }catch(err){ item.status="ready"; item.err="تعذّر الحفظ: "+(err?.message||err?.code||""); }
+  renderQueue();
+}
+
+function renderQueue(){
+  $("#queueBar").hidden = !S.queue.length;
+  const ready = S.queue.filter(canSave).length, busy = S.queue.filter(q=>q.status==="analyzing"||q.status==="pending").length;
+  $("#queueStatus").textContent = `${S.queue.length} سلايد · ${ready} جاهزة للحفظ${busy?` · ${busy} قيد التحليل`:""}`;
+  $("#saveAll").disabled = !ready;
+  $("#queue").innerHTML = S.queue.map(q=>{
+    const st = {pending:"بانتظار التحليل…",analyzing:"يحلل الذكاء الاصطناعي السلايد…",ready:"جاهزة للحفظ",manual:"",saving:"جارٍ الحفظ…",saved:"تم الحفظ ✓"}[q.status];
+    const conf = q.confidence && q.status!=="analyzing" ? ` · ثقة القراءة: ${({high:"عالية",medium:"متوسطة",low:"منخفضة"})[q.confidence]||q.confidence}` : "";
+    const lock = ["analyzing","saving","saved"].includes(q.status);
+    return `<article class="qitem" data-q="${q.id}">
+      ${q.preview?`<img src="${q.preview}" alt="صورة السلايد ${esc(q.name)}">`:`<div class="slidetext">${esc(q.text)}</div>`}
+      <div class="qbody">
+        <div class="status ${q.err?"err":q.status==="saved"?"ok":""}">${esc(q.err||st)}${esc(conf)}</div>
+        ${q.hint?`<div class="status">${esc(q.hint)}</div>`:""}
+        <div class="qrow">
+          <label class="field">صاحب الفكرة<select data-f="emp" ${lock?"disabled":""}>${empOptions(q.employeeId)}</select></label>
+          <label class="field">عنوان الفكرة<input type="text" data-f="title" value="${esc(q.title)}" placeholder="${q.status==="analyzing"?"…":"عنوان مختصر"}" ${lock?"disabled":""}></label>
+        </div>
+        <div class="qrow" style="align-items:center;justify-content:space-between">
+          <div class="grades" role="group" aria-label="التقييم">${["A","B","C"].map(g=>`<button class="g" data-act="g" data-g="${g}" aria-pressed="${q.grade===g}" ${lock?"disabled":""}>${g}</button>`).join("")}</div>
+          <div class="qrow">
+            ${q.status==="manual"&&S.sample?`<button class="btn sm" data-act="retry">إعادة التحليل</button>`:""}
+            <button class="btn sm" data-act="remove" ${lock?"disabled":""}>إزالة</button>
+            <button class="btn sm primary" data-act="save" ${canSave(q)?"":"disabled"}>${!q.employeeId&&q.grade?"اختر الموظف أولاً":!S.evaluator&&q.grade?"اختر المقيّم أولاً":"حفظ"}</button>
+          </div>
+        </div>
+        ${q.notes?`<div class="ai-note">ملاحظات السلايد: ${esc(q.notes)}</div>`:""}
+        ${(q.links||[]).length?`<div class="ai-note">روابط السلايد: ${q.links.map(l=>`${esc(l.label)}: <span dir="ltr">${esc(shortUrl(l.url))}</span>`).join(" · ")}</div>`:""}
+      </div></article>`;
+  }).join("");
+}
+
+// ---------- ideas list ----------
+$("#fEmp").addEventListener("change", e=>{S.fEmp=e.target.value; renderIdeas();});
+$("#fGrade").addEventListener("change", e=>{S.fGrade=e.target.value; renderIdeas();});
+let pendingIdeaDel=null;
+$("#cards").addEventListener("click", async e => {
+  const card = e.target.closest("[data-id]"); if(!card) return;
+  const idea = S.ideas.find(i=>i.id===card.dataset.id); if(!idea) return;
+  if(e.target.tagName==="IMG"){ lightbox(idea.imageUrl); return; }
+  if(e.target.closest("select")) return;
+  const g = e.target.closest("[data-setg]")?.dataset.setg;
+  if(g && g!==idea.grade){ try{ await S.db.doc("ideas/"+idea.id).update({grade:g, gradeEditedAt:Date.now()}); }catch(err){ banner("تعذّر التعديل: "+err.message); } return; }
+  if(e.target.closest("[data-delidea]")){
+    if(pendingIdeaDel!==idea.id){ pendingIdeaDel=idea.id; renderIdeas(); setTimeout(()=>{ if(pendingIdeaDel===idea.id){pendingIdeaDel=null;renderIdeas();} },3000); return; }
+    pendingIdeaDel=null;
+    try{ await S.db.doc("ideas/"+idea.id).delete(); if(S.assets && idea.assetId) S.assets.delete(idea.assetId).catch(()=>{}); }
+    catch(err){ banner("تعذّر الحذف: "+err.message); }
+  }
+});
+$("#cards").addEventListener("change", async e => {
+  const sel = e.target.closest("select[data-seteval]"); if(!sel) return;
+  const card = sel.closest("[data-id]"); const idea = card && S.ideas.find(i=>i.id===card.dataset.id); if(!idea) return;
+  try{ await S.db.doc("ideas/"+idea.id).update({evaluator:sel.value}); }catch(err){ banner("تعذّر تعديل المقيّم: "+err.message); }
+});
+function renderIdeas(){
+  const monthIdeas = S.ideas.filter(i=>i.month===S.month);
+  $("#ideasCount").textContent = monthIdeas.length ? `(${monthIdeas.length})` : "";
+  $("#fEmp").innerHTML = empOptions(S.fEmp, "كل الموظفين");
+  const list = monthIdeas.filter(i=>(!S.fEmp||i.employeeId===S.fEmp)&&(!S.fGrade||i.grade===S.fGrade)&&(!S.fEval||i.evaluator===S.fEval));
+  if(!list.length){
+    $("#cards").innerHTML = `<div class="empty" style="grid-column:1/-1"><strong>${S.ready||!S.db?"لا توجد أفكار مسجّلة لشهر "+esc(monthLabel(S.month)):"جارٍ التحميل…"}</strong>${S.ready?"ارفع صور السلايدات من تبويب «رفع أفكار» وستظهر هنا مع تقييم كل فكرة.":""}</div>`;
+    return;
+  }
+  const edit = !!S.db && S.canEdit;
+  $("#cards").innerHTML = list.map(i=>`<article class="card" data-id="${esc(i.id)}">
+    ${(i.imageUrl||i.assetId)?`<img src="${esc(i.imageUrl||("/_blob/"+i.assetId))}" alt="${esc(i.title||"سلايد الفكرة")}" loading="lazy">`:`<div class="slidetext">${esc(i.slideText||i.notes||"")}</div>`}
+    <div class="cb">
+      <div class="who"><b>${esc(S.employees.find(e=>e.id===i.employeeId)?.name||i.employeeName||"—")}</b><span class="badge ${esc(i.grade)}">${esc(i.grade)}</span></div>
+      ${i.title?`<div class="ttl">${esc(i.title)}</div>`:""}
+      <div class="evalrow">المقيّم: ${edit?`<select data-seteval aria-label="مسؤول التقييم">${evalOptions(i.evaluator||"")}</select>`:`<b>${esc(i.evaluator||"—")}</b>`}</div>
+      ${/^https:\/\//.test(i.sourceUrl||"")?`<a class="src" href="${esc(i.sourceUrl)}" target="_blank" rel="noopener">فتح الملف الأصلي ↗</a>`:""}
+      ${/^(\/_blob\/[\w.-]+|https:\/\/\S+)$/.test(i.pdfUrl||"")?`<a class="src" href="${esc(i.pdfUrl)}" target="_blank" rel="noopener">فتح ملف PDF ↗</a>`:""}
+      ${(i.links||[]).filter(l=>/^https:\/\//.test(l?.url||"")).length?`<div class="links">${i.links.filter(l=>/^https:\/\//.test(l?.url||"")).map(l=>`<a class="lnk" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.label||"رابط")}</b><span dir="ltr">${esc(shortUrl(l.url))}</span></a>`).join("")}</div>`:""}
+      <div class="meta"><span>${new Date(i.createdAt).toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}${i.aiConfidence==="manual"?" · يدوي":""}</span>
+        ${edit?`<span class="grades">${["A","B","C"].map(g=>`<button class="btn sm" style="min-width:32px;padding:2px 6px;${g===i.grade?"font-weight:700":"opacity:.55"}" data-setg="${g}" title="تغيير التقييم إلى ${g}">${g}</button>`).join("")}
+        <button class="btn sm ${pendingIdeaDel===i.id?"danger":""}" data-delidea>${pendingIdeaDel===i.id?"تأكيد الحذف":"حذف"}</button></span>`:""}
+      </div>
+    </div></article>`).join("");
+}
+
+// ---------- applied ideas ----------
+$("#aEmp").addEventListener("change", e=>{S.aEmp=e.target.value; renderApplied();});
+$("#aGrade").addEventListener("change", e=>{S.aGrade=e.target.value; renderApplied();});
+let pendingAppDel=null;
+$("#aCards").addEventListener("click", async e => {
+  const card = e.target.closest("[data-id]"); if(!card) return;
+  const it = S.applied.find(i=>i.id===card.dataset.id); if(!it) return;
+  if(e.target.tagName==="IMG"){ lightbox(it.imageUrl); return; }
+  if(e.target.closest("select")) return;
+  const g = e.target.closest("[data-setg]")?.dataset.setg;
+  if(g && g!==it.grade){ try{ await S.db.doc("applied/"+it.id).update({grade:g, gradeEditedAt:Date.now()}); }catch(err){ banner("تعذّر التعديل: "+err.message); } return; }
+  if(e.target.closest("[data-delidea]")){
+    if(pendingAppDel!==it.id){ pendingAppDel=it.id; renderApplied(); setTimeout(()=>{ if(pendingAppDel===it.id){pendingAppDel=null;renderApplied();} },3000); return; }
+    pendingAppDel=null;
+    try{ await S.db.doc("applied/"+it.id).delete(); if(S.assets && it.assetId) S.assets.delete(it.assetId).catch(()=>{}); }
+    catch(err){ banner("تعذّر الحذف: "+err.message); }
+  }
+});
+$("#aCards").addEventListener("change", async e => {
+  const sel = e.target.closest("select[data-seteval]"); if(!sel) return;
+  const card = sel.closest("[data-id]"); const it = card && S.applied.find(i=>i.id===card.dataset.id); if(!it) return;
+  try{ await S.db.doc("applied/"+it.id).update({evaluator:sel.value}); }catch(err){ banner("تعذّر تعديل المقيّم: "+err.message); }
+});
+function renderApplied(){
+  const monthList = S.applied.filter(i=>i.month===S.month);
+  $("#appliedCount").textContent = monthList.length ? `(${monthList.length})` : "";
+  $("#aEmp").innerHTML = empOptions(S.aEmp, "كل الموظفين");
+  const list = monthList.filter(i=>(!S.aEmp||i.employeeId===S.aEmp)&&(!S.aGrade||i.grade===S.aGrade));
+  if(!list.length){
+    $("#aCards").innerHTML = `<div class="empty" style="grid-column:1/-1"><strong>لا توجد أفكار مطبّقة لشهر ${esc(monthLabel(S.month))}</strong>أرسل روابط المقاطع مع التقييم واسم صاحبها وتُضاف هنا.</div>`;
+    return;
+  }
+  const edit = !!S.db && S.canEdit;
+  $("#aCards").innerHTML = list.map(i=>`<article class="card" data-id="${esc(i.id)}">
+    ${i.imageUrl?`<img src="${esc(i.imageUrl)}" alt="${esc(i.title||"لقطة من المقطع")}" loading="lazy" style="aspect-ratio:9/12">`:`<div class="slidetext">${esc(i.notes||"")}</div>`}
+    <div class="cb">
+      <div class="who"><b>${esc(S.employees.find(e=>e.id===i.employeeId)?.name||i.employeeName||"—")}</b><span class="badge ${esc(i.grade)}">${esc(i.grade)}</span></div>
+      ${i.title?`<div class="ttl">${esc(i.title)}</div>`:""}
+      ${i.notes?`<div class="ai-note">الملاحظة: ${esc(i.notes)}</div>`:""}
+      <div class="evalrow">المقيّم: ${edit?`<select data-seteval aria-label="مسؤول التقييم">${evalOptions(i.evaluator||"")}</select>`:`<b>${esc(i.evaluator||"—")}</b>`}</div>
+      ${/^https:\/\//.test(i.videoUrl||"")?`<a class="src" href="${esc(i.videoUrl)}" target="_blank" rel="noopener">فتح المقطع ↗</a>`:""}
+      <div class="meta"><span>${new Date(i.createdAt).toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"})}</span>
+        ${edit?`<span class="grades">${["A","B","C"].map(g=>`<button class="btn sm" style="min-width:32px;padding:2px 6px;${g===i.grade?"font-weight:700":"opacity:.55"}" data-setg="${g}" title="تغيير التقييم إلى ${g}">${g}</button>`).join("")}
+        <button class="btn sm ${pendingAppDel===i.id?"danger":""}" data-delidea>${pendingAppDel===i.id?"تأكيد الحذف":"حذف"}</button></span>`:""}
+      </div>
+    </div></article>`).join("");
+}
+
+// ---------- report ----------
+function reportRows(){
+  const monthIdeas = [...S.ideas.map(i=>({...i,_k:"idea"})), ...S.applied.map(i=>({...i,_k:"applied"}))].filter(i=>i.month===S.month && byEval(i));
+  const map = new Map();
+  for(const i of monthIdeas){
+    const k=i.employeeId;
+    if(!map.has(k)) map.set(k,{id:k,name:S.employees.find(e=>e.id===k)?.name||i.employeeName||"—",A:0,B:0,C:0,applied:0});
+    if(map.get(k)[i.grade]!==undefined) map.get(k)[i.grade]++;
+    if(i._k==="applied") map.get(k).applied++;
+  }
+  const rows=[...map.values()].map(r=>({...r,total:r.A+r.B+r.C,points:r.A*POINTS.A+r.B*POINTS.B+r.C*POINTS.C}));
+  rows.forEach(r=>{ r.max=r.total*POINTS.A; r.pct=r.max? r.points/r.max*100 : 0; });
+  rows.sort((a,b)=>b.pct-a.pct||b.total-a.total||a.name.localeCompare(b.name,"ar"));
+  return {rows, monthIdeas};
+}
+function renderReport(){
+  const {rows, monthIdeas} = reportRows();
+  const t = {A:0,B:0,C:0}; monthIdeas.forEach(i=>{ if(t[i.grade]!==undefined) t[i.grade]++; });
+  $("#kpis").innerHTML = `<div class="kpi"><span>إجمالي الأفكار · ${esc(monthLabel(S.month))}${S.rEval?" · "+esc(S.rEval):""}</span><b>${monthIdeas.length}</b><span>منها ${monthIdeas.filter(i=>i._k==="applied").length} مطبّقة</span></div>`+
+    ["A","B","C"].map(g=>`<div class="kpi ${g}"><span>تقييم ${g}</span><b>${t[g]}</b></div>`).join("");
+  $("#csvBtn").disabled = !rows.length;
+  if(!rows.length){ $("#reportBody").innerHTML=`<div class="empty"><strong>لا توجد بيانات لشهر ${esc(monthLabel(S.month))}</strong>غيّر الشهر من الأعلى أو ارفع أفكاراً لهذا الشهر.</div>`; return; }
+  $("#reportBody").innerHTML = `<div class="tablewrap"><table class="rt">
+    <thead><tr><th>#</th><th>الموظف</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th><th style="text-align:center">عدد الأفكار</th><th style="text-align:center">منها مطبّقة</th><th style="text-align:center">النقاط</th><th style="text-align:center">النسبة</th><th>التوزيع</th></tr></thead>
+    <tbody>${rows.map((r,i)=>`<tr><td class="rk">${i+1}</td><td class="nm"><b><span class="mobn">${i+1}. </span>${esc(r.name)}</b><span class="pct ${r.pct>=67?"A":r.pct>=34?"B":"C"} mob">${Math.round(r.pct)}%</span></td>
+      <td class="num A" data-l="A">${r.A}</td><td class="num B" data-l="B">${r.B}</td><td class="num C" data-l="C">${r.C}</td>
+      <td class="num" data-l="إجمالي الأفكار">${r.total}</td><td class="num" data-l="منها مطبّقة">${r.applied||"—"}</td><td class="num" data-l="النقاط">${r.points} / ${r.max}</td><td class="num pc" data-l="النسبة"><span class="pct ${r.pct>=67?"A":r.pct>=34?"B":"C"}">${Math.round(r.pct)}%</span></td>
+      <td class="dist"><div class="stack" title="A ${r.A} · B ${r.B} · C ${r.C}">${["A","B","C"].map(g=>r[g]?`<i class="${g}" style="width:${r[g]/r.total*100}%"></i>`:"").join("")}</div></td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+$("#csvBtn").addEventListener("click", async () => {
+  const {rows} = reportRows(); if(!rows.length||!S.downloads) return;
+  const q = v => `"${String(v).replace(/"/g,'""')}"`;
+  const lines = [["الموظف","A","B","C","عدد الأفكار","منها مطبّقة","النقاط","الحد الأعلى","النسبة %"].map(q).join(","),
+    ...rows.map(r=>[r.name,r.A,r.B,r.C,r.total,r.applied,r.points,r.max,Math.round(r.pct)].map(q).join(","))];
+  try{ await S.downloads.save({filename:`تقرير-الأفكار-${S.month}${S.rEval?"-"+S.rEval.replace(/\s+/g,"-"):""}.csv`, data:new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"})}); }
+  catch(err){ if(err?.code && err.code!=="cancelled" && err.code!=="declined") banner("تعذّر التنزيل: "+(err.message||err.code)); }
+});
+
+// ---------- publish report for the boss (read-only public link) ----------
+S.published = {}; let pendingUnpub = null;
+const pubTok = () => { const a="abcdefghijklmnopqrstuvwxyz0123456789"; const r=crypto.getRandomValues(new Uint8Array(32)); let t=""; for(const x of r) t+=a[x%36]; return t; };
+const pubUrl = t => new URL("report.html?t="+t, location.href).href;
+const pubTextUrl = t => { const C=window.APP_CONFIG||{}; return `${C.SUPABASE_URL}/rest/v1/rpc/get_published_report_text?p_token=${t}&apikey=${encodeURIComponent(C.SUPABASE_ANON_KEY||"")}`; };
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch{ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch{} a.remove(); return ok; }
+}
+function reportText(rows, monthIdeas, title){
+  const t = {A:0,B:0,C:0}; monthIdeas.forEach(i=>{ if(t[i.grade]!==undefined) t[i.grade]++; });
+  const applied = monthIdeas.filter(i=>i._k==="applied").length;
+  return [title, "",
+    `إجمالي الأفكار: ${monthIdeas.length} (منها ${applied} مطبّقة) · A: ${t.A} · B: ${t.B} · C: ${t.C}`,
+    "النقاط: A = 2، B = 1، C = 0 · النسبة = النقاط ÷ (عدد الأفكار × 2)", "",
+    "| # | الموظف | A | B | C | عدد الأفكار | منها مطبّقة | النقاط | النسبة |", "|---|---|---|---|---|---|---|---|---|",
+    ...rows.map((r,i)=>`| ${i+1} | ${String(r.name).replace(/\|/g,"/")} | ${r.A} | ${r.B} | ${r.C} | ${r.total} | ${r.applied||0} | ${r.points} / ${r.max} | ${Math.round(r.pct)}% |`)
+  ].join("\n");
+}
+function renderPub(){
+  const box = $("#pubBox"); box.hidden = S.mode!=="owner"; if(box.hidden) return;
+  $("#pubBtn").disabled = !reportRows().rows.length;
+  const list = Object.entries(S.published).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+  $("#pubList").innerHTML = list.length ? list.map(([t,p]) => `<div class="notice" style="display:grid;gap:8px">
+    <div><b>${esc(p.title||"تقرير")}</b> <span class="status">· نُشر ${esc(p.createdAt ? new Date(p.createdAt).toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short",year:"numeric"}) : "")}</span></div>
+    <div class="bar" style="gap:8px">
+      <button class="btn sm primary" data-pcopy="${esc(t)}">نسخ الرابط</button>
+      <a class="btn sm" href="${esc(pubUrl(t))}" target="_blank" rel="noopener">فتح ↗</a>
+      <button class="btn sm" data-ptext="${esc(t)}">نسخ الرابط النصي (للبوت)</button>
+      <button class="btn sm danger" data-punpub="${esc(t)}">${pendingUnpub===t?"تأكيد إيقاف الرابط":"إيقاف الرابط"}</button>
+    </div></div>`).join("") : `<div class="status">ما نُشر أي تقرير للمدير بعد.</div>`;
+}
+$("#pubBtn").addEventListener("click", async () => {
+  if(S.mode!=="owner") return;
+  renderReport();
+  const {rows, monthIdeas} = reportRows(); if(!rows.length) return;
+  const btn = $("#pubBtn"); btn.disabled = true; $("#pubMsg").textContent = "جاري النشر…";
+  try{
+    const token = pubTok();
+    const title = `التقرير الشهري · ${monthLabel(S.month)}${S.rEval?" · "+S.rEval:""}`;
+    const legend = document.querySelector("#p-report .legend");
+    await S.db.doc("published/"+token).set({
+      title, month:S.month, evaluator:S.rEval||"", createdAt:Date.now(),
+      html: $("#kpis").outerHTML + (legend?legend.outerHTML:"") + $("#reportBody").innerHTML,
+      css: [...document.querySelectorAll("style")].map(s=>s.textContent).join("\n"),
+      text: reportText(rows, monthIdeas, title)
+    });
+    const copied = await copyText(pubUrl(token));
+    $("#pubMsg").textContent = copied ? "تم النشر ✓ ونُسخ الرابط." : "تم النشر ✓ الرابط في القائمة تحت.";
+  }catch(err){ $("#pubMsg").textContent = ""; banner("تعذّر النشر: "+(err.message||err.code)); }
+  renderPub();
+});
+$("#pubList").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.pcopy){ const ok = await copyText(pubUrl(b.dataset.pcopy)); $("#pubMsg").textContent = ok ? "نُسخ الرابط ✓" : "تعذّر النسخ"; }
+  else if(b.dataset.ptext){ const ok = await copyText(pubTextUrl(b.dataset.ptext)); $("#pubMsg").textContent = ok ? "نُسخ الرابط النصي ✓" : "تعذّر النسخ"; }
+  else if(b.dataset.punpub){
+    const t = b.dataset.punpub;
+    if(pendingUnpub!==t){ pendingUnpub = t; renderPub(); setTimeout(()=>{ if(pendingUnpub===t){ pendingUnpub=null; renderPub(); } }, 4000); return; }
+    pendingUnpub = null;
+    try{ await S.db.doc("published/"+t).delete(); $("#pubMsg").textContent = "تم إيقاف الرابط."; }
+    catch(err){ banner("تعذّر الإيقاف: "+(err.message||err.code)); }
+  }
+});
+
+// ---------- shared helpers for submissions ----------
+const KIND_LABEL = {canva:"Canva", slides:"Google Slides", drive:"Google Drive", pdf:"PDF", link:"رابط"};
+const fmtDate = t => t ? new Date(t).toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"short"}) : "";
+function linkKind(u){
+  try{ const x=new URL(u), h=x.hostname.replace(/^www\./,"");
+    if(/(^|\.)canva\.(com|link)$/.test(h)) return "canva";
+    if(h==="docs.google.com" && x.pathname.startsWith("/presentation")) return "slides";
+    if(h==="drive.google.com" || h==="docs.google.com") return "drive";
+  }catch{}
+  return "link";
+}
+const fileUrl = f => /^https:\/\//i.test(f.url||"") ? f.url : (f.assetId ? (/^https:\/\//i.test(f.assetUrl||"") ? f.assetUrl : "/_blob/"+encodeURIComponent(f.assetId)) : "");
+function fileLink(f, label="فتح الملف ↗"){ const u=fileUrl(f); return u ? `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : ""; }
+const fileName = f => f.title || f.fileName || KIND_LABEL[f.kind] || "ملف";
+function reviewHtml(r){
+  if(!r) return "";
+  const items = Array.isArray(r.items) ? r.items : [];
+  return `${/^https:\/\//i.test(r.url||"")?`<div><a class="btn sm primary" href="${esc(r.url)}" target="_blank" rel="noopener">فتح الملف بعد المراجعة ↗</a></div>`:""}${r.overall?`<div class="ai-note"><b>ملاحظة عامة:</b> ${esc(r.overall)}</div>`:""}
+    ${items.length?`<div class="rvitems">${items.map((it,i)=>{
+      const g = ["A","B","C"].includes(it?.grade) ? it.grade : "";
+      return `<div class="rvitem"><span class="badge ${it?.cancelled?"X":g||"N"}">${it?.cancelled?"ملغي":g||(i+1)}</span><div><b>${esc(it?.title||"فكرة "+(i+1))}</b>${it?.note?`<div class="status" style="white-space:pre-wrap">${esc(it.note)}</div>`:""}</div></div>`;
+    }).join("")}</div>`:""}`;
+}
+
+// ---------- employee: upload & receive ----------
+let subKind = "link", subFile = null, pendingSubDel = null;
+let empOn = false;
+async function startEmployee(){
+  if(empOn) return; empOn = true;
+  const ref = S.db.doc("subs/"+S.uid);
+  try{
+    const s = await ref.get();
+    if(!s.exists) await ref.set({firstAt:Date.now(), lastAt:Date.now()});
+  }catch(err){
+    S.noAccessMsg = "ما قدرنا نجهّز حسابك. تواصل مع عزام يتأكد من صلاحيتك.";
+    S.mode = "none"; applyRole(); return;
+  }
+  ref.onSnapshot(s => { S.myProfile = s.data() || null; renderMine(); }, ()=>{});
+  ref.collection("files").onSnapshot(snap => {
+    S.myFiles = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    renderMine();
+  }, e => banner("تعذّر تحميل ملفاتك: "+e.message));
+  $("#subPdfNo").hidden = !!S.assets; $("#subDrop").hidden = !S.assets;
+  renderMine();
+}
+function renderMine(){
+  if(S.mode!=="employee") return;
+  const empId = S.myProfile?.employeeId || "";
+  if(document.activeElement!==$("#meEmp")) $("#meEmp").innerHTML = empOptions(empId);
+  $("#meHint").textContent = empId ? "" : "اختر اسمك من القائمة أول مرة.";
+  const list = S.myFiles || [];
+  $("#mineList").innerHTML = list.length ? list.map(f => `<article class="sbm">
+    <div class="hd"><div><b>${esc(fileName(f))}</b> <span class="kind">${esc(KIND_LABEL[f.kind]||"")}</span></div>
+      <span class="st ${f.status==="returned"?"returned":"pending"}">${f.status==="returned"?"تمت المراجعة":"جاري المراجعة"}</span></div>
+    <div class="status">أُرسل ${fmtDate(f.createdAt)}${f.returnedAt?" · رُوجع "+fmtDate(f.returnedAt):""}</div>
+    ${f.status==="returned" ? reviewHtml(f.review) : ""}
+    <div class="acts">${fileLink(f)}${f.status!=="returned"?`<button class="btn sm ${pendingSubDel===f.id?"danger":""}" data-delsub="${esc(f.id)}">${pendingSubDel===f.id?"تأكيد الحذف":"حذف"}</button>`:""}</div>
+  </article>`).join("") : `<div class="empty"><strong>ما أرسلت أي ملف للحين</strong>أرسل رابط ملفك أو ملف PDF من الأعلى، ويظهر هنا مع حالته.</div>`;
+}
+$("#meEmp").addEventListener("change", async e => {
+  const v = e.target.value; if(!v || !S.db) return;
+  try{ await S.db.doc("subs/"+S.uid).update({employeeId:v}); }catch(err){ banner("تعذّر حفظ الاسم: "+err.message); }
+});
+document.querySelectorAll("#subForm .seg button").forEach(b => b.addEventListener("click", () => {
+  subKind = b.dataset.kind;
+  document.querySelectorAll("#subForm .seg button").forEach(x => x.setAttribute("aria-pressed", x===b));
+  $("#subUrlF").hidden = subKind!=="link"; $("#subPdfF").hidden = subKind!=="pdf";
+}));
+const subDrop = $("#subDrop"), subPdf = $("#subPdf");
+function pickPdf(f){
+  if(!f) return;
+  if(!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)){ subMsg("الملف لازم يكون PDF.", true); return; }
+  if(f.size > 20*1024*1024){ subMsg("حجم الملف أكبر من 20 ميجا. ارفعه على Google Drive وأرسل الرابط.", true); return; }
+  subFile = f; $("#subPdfName").textContent = f.name; subMsg("");
+}
+subDrop.addEventListener("click", () => subPdf.click());
+subDrop.addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); subPdf.click(); }});
+["dragenter","dragover"].forEach(t=>subDrop.addEventListener(t,e=>{e.preventDefault();subDrop.classList.add("over");}));
+["dragleave","drop"].forEach(t=>subDrop.addEventListener(t,e=>{e.preventDefault();subDrop.classList.remove("over");}));
+subDrop.addEventListener("drop", e => pickPdf(e.dataTransfer.files[0]));
+subPdf.addEventListener("change", () => { pickPdf(subPdf.files[0]); subPdf.value=""; });
+function subMsg(t, err, ok){ const m=$("#subStatus"); m.textContent=t||""; m.className="status"+(err?" err":ok?" ok":""); }
+$("#subForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const empId = $("#meEmp").value;
+  if(!empId){ subMsg("اختر اسمك أولاً.", true); $("#meEmp").focus(); return; }
+  const title = "", note = $("#subNote").value.trim().slice(0,1000);
+  let rec = {title, note, status:"pending", createdAt:Date.now(), month:S.month}, up = null;
+  if(subKind==="link"){
+    const url = $("#subUrl").value.trim();
+    if(!/^https:\/\/[^\s]+$/i.test(url)){ subMsg("الصق رابط يبدأ بـ https://", true); return; }
+    rec = {...rec, kind:linkKind(url), url:url.slice(0,2000)};
+  } else {
+    if(!S.assets){ subMsg("رفع PDF غير متاح لحسابك. أرسل رابط Google Drive بدلاً منه.", true); return; }
+    if(!subFile){ subMsg("اختر ملف PDF.", true); return; }
+  }
+  $("#subBtn").disabled = true;
+  try{
+    if(subKind==="pdf"){
+      subMsg("جارٍ رفع الملف…");
+      up = await S.assets.upload(subFile);
+      rec = {...rec, kind:"pdf", assetId:up.id, assetUrl:up.url||"", fileName:subFile.name.slice(0,140)};
+    }
+    const ref = S.db.doc("subs/"+S.uid);
+    await ref.update({employeeId:empId, lastAt:Date.now()});
+    await ref.collection("files").add(rec);
+    $("#subUrl").value=""; $("#subNote").value=""; subFile=null; $("#subPdfName").textContent="اختر ملف PDF أو اسحبه هنا";
+    subMsg("تم الإرسال ✓ ملفك الحين في قائمة المراجعة.", false, true);
+  }catch(err){
+    if(up?.id) S.assets.delete(up.id).catch(()=>{});
+    subMsg(err?.code==="invalid_argument" ? "ما عندك صلاحية رفع. اطلب من عزام صلاحية «مساهم»." : "تعذّر الإرسال: "+(err?.message||err?.code||""), true);
+  }
+  $("#subBtn").disabled = false;
+});
+$("#mineList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-delsub]"); if(!b) return;
+  const id = b.dataset.delsub;
+  if(pendingSubDel!==id){ pendingSubDel=id; renderMine(); setTimeout(()=>{ if(pendingSubDel===id){ pendingSubDel=null; renderMine(); } },3000); return; }
+  pendingSubDel=null;
+  const f = S.myFiles.find(x=>x.id===id);
+  try{ await S.db.doc(`subs/${S.uid}/files/${id}`).delete(); if(f?.assetId && S.assets) S.assets.delete(f.assetId).catch(()=>{}); }
+  catch(err){ banner("تعذّر الحذف: "+err.message); }
+});
+
+// ---------- admin: review queue ----------
+let extrasOn = false; const fileSubs = new Set();
+function startAdminExtras(){
+  if(extrasOn || !(S.mode==="owner"||S.mode==="grader")) return; extrasOn = true;
+  S.db.collection("subs").onSnapshot(snap => {
+    S.subs = Object.fromEntries(snap.docs.map(d=>[d.id, d.data()]));
+    for(const uid of Object.keys(S.subs)) if(!fileSubs.has(uid)){
+      fileSubs.add(uid);
+      S.db.collection(`subs/${uid}/files`).onSnapshot(fs => {
+        S.filesBy[uid] = fs.docs.map(d=>({id:d.id, uid, path:`subs/${uid}/files/${d.id}`, ...d.data()}));
+        renderReview(); renderPerms();
+      }, e => banner("تعذّر تحميل ملفات الموظفين: "+e.message));
+    }
+    loadNames(Object.keys(S.subs)); renderReview(); renderPerms();
+  }, e => banner("تعذّر تحميل ملفات الموظفين: "+e.message));
+  S.db.collection("drafts").onSnapshot(snap => { S.drafts = Object.fromEntries(snap.docs.map(d=>[d.id, d.data()])); renderReview(); }, ()=>{});
+  if(S.mode==="owner"){
+    S.db.collection("members").onSnapshot(snap => { S.members = Object.fromEntries(snap.docs.map(d=>[d.id, d.data()])); renderPerms(); }, ()=>{});
+    S.db.collection("roles").onSnapshot(snap => { S.roles = Object.fromEntries(snap.docs.map(d=>[d.id, d.data()])); loadNames(Object.keys(S.roles)); renderPerms(); }, ()=>{});
+    S.db.collection("seen").onSnapshot(snap => { S.seen = Object.fromEntries(snap.docs.map(d=>[d.id, d.data()])); loadNames(Object.keys(S.seen)); renderPerms(); }, ()=>{});
+    S.db.collection("published").onSnapshot(snap => { S.published = Object.fromEntries(snap.docs.map(d=>[d.id, d.data()])); renderPub(); }, ()=>{});
+  }
+}
+async function loadNames(ids){
+  const miss = ids.filter(id => id && !(id in S.names)); if(!miss.length || !S.user) return;
+  miss.forEach(id => S.names[id] = "");
+  try{ const r = await S.user.profiles(miss); for(const id of miss) S.names[id] = r?.[id]?.name || ""; }catch{}
+  renderReview(); renderPerms();
+}
+const acctName = uid => { const e = S.subs[uid]?.employeeId; return (e && S.employees.find(x=>x.id===e)?.name) || S.names[uid] || "حساب موظف"; };
+const allFiles = () => Object.values(S.filesBy).flat();
+const draftId = f => f.uid+"__"+f.id;
+const newRow = () => ({title:"", grade:"", note:"", assetId:"", imageUrl:""});
+
+function renderReview(){
+  if(!(S.mode==="owner"||S.mode==="grader")) return;
+  const files = allFiles().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const pend = files.filter(f=>f.status!=="returned").length;
+  $("#reviewCount").textContent = pend ? `(${pend})` : "";
+  $("#rvEmp").innerHTML = empOptions(S.rvEmp, "كل الموظفين");
+  const list = files.filter(f => (S.rvFilter==="all" || (S.rvFilter==="pending" ? f.status!=="returned" : f.status==="returned")) && (!S.rvEmp || S.subs[f.uid]?.employeeId===S.rvEmp));
+  $("#rvList").innerHTML = list.length ? list.map(f => { const d = S.drafts[draftId(f)];
+    return `<article class="sbm" data-key="${esc(f.path)}">
+      <div class="hd"><div><b>${esc(acctName(f.uid))}</b> · ${esc(fileName(f))} <span class="kind">${esc(KIND_LABEL[f.kind]||"")}</span></div>
+        <span class="st ${f.status==="returned"?"returned":"pending"}">${f.status==="returned"?"تمت المراجعة":d?"مسودة محفوظة":"جاري المراجعة"}</span></div>
+      <div class="status">أُرسل ${fmtDate(f.createdAt)}${f.returnedAt?" · أُرجع "+fmtDate(f.returnedAt):""}${d?.ideaIds?.length?` · ${d.ideaIds.length} فكرة مسجّلة`:""}</div>
+      ${f.note?`<div class="ai-note">ملاحظة الموظف: ${esc(f.note)}</div>`:""}
+      <div class="acts">${fileLink(f)}${/^https:\/\//i.test(f.review?.url||"")?`<a class="btn sm" href="${esc(f.review.url)}" target="_blank" rel="noopener">الملف بعد المراجعة ↗</a>`:""}<button class="btn sm primary" data-rvopen>${f.status==="returned"?"تعديل المراجعة":"مراجعة وتقييم"}</button></div>
+    </article>`; }).join("")
+    : `<div class="empty"><strong>${S.rvFilter==="pending"?"ما فيه ملفات تنتظر المراجعة":"لا توجد ملفات"}</strong>الملفات اللي يرسلها الموظفون من صفحاتهم تظهر هنا.</div>`;
+  if(S.rvOpen && !allFiles().some(f=>f.path===S.rvOpen)) closeEditor();
+}
+$("#rvStatus").addEventListener("change", e => { S.rvFilter = e.target.value; renderReview(); });
+$("#rvEmp").addEventListener("change", e => { S.rvEmp = e.target.value; renderReview(); });
+$("#rvList").addEventListener("click", e => { const b = e.target.closest("[data-rvopen]"); if(b) openEditor(b.closest("[data-key]").dataset.key); });
+
+const curFile = () => allFiles().find(f=>f.path===S.rvOpen);
+function openEditor(key){
+  const f = allFiles().find(x=>x.path===key); if(!f) return;
+  S.rvOpen = key;
+  if(!S.rv[key]){
+    const d = S.drafts[draftId(f)];
+    S.rv[key] = d?.state ? JSON.parse(JSON.stringify(d.state))
+      : { employeeId:S.subs[f.uid]?.employeeId||"", evaluator:S.evaluator||"", month:S.month, rows:[newRow()], overall:"", showGrades:false };
+  }
+  $("#rvListWrap").hidden = true; $("#rvEdit").hidden = false; renderEditor(); window.scrollTo({top:0});
+}
+function closeEditor(){ S.rvOpen = null; $("#rvEdit").hidden = true; $("#rvListWrap").hidden = false; $("#rvEdit").innerHTML = ""; }
+function renderEditor(){
+  const f = curFile(), st = S.rv[S.rvOpen]; if(!f || !st){ closeEditor(); return; }
+  $("#rvEdit").innerHTML = `
+  <div class="bar" style="justify-content:space-between"><button class="btn" data-ed="back">→ رجوع للقائمة</button>${fileLink(f)}</div>
+  <div class="box">
+    <h2>${esc(fileName(f))} — ${esc(acctName(f.uid))}</h2>
+    <div class="status">${esc(KIND_LABEL[f.kind]||"")} · أُرسل ${fmtDate(f.createdAt)}${f.status==="returned"?" · أُرجع للموظف "+fmtDate(f.returnedAt):""}</div>
+    ${f.note?`<div class="ai-note">ملاحظة الموظف: ${esc(f.note)}</div>`:""}
+    <div class="bar">
+      <label class="field" style="flex:1 1 200px">صاحب الأفكار<select data-ef="employeeId">${empOptions(st.employeeId)}</select></label>
+      <label class="field" style="flex:1 1 180px">مسؤول التقييم<select data-ef="evaluator">${evalOptions(st.evaluator)}</select></label>
+      <label class="field">الشهر<input type="month" data-ef="month" value="${esc(st.month)}"></label>
+    </div>
+  </div>
+  <div class="rvrows">${st.rows.map((r,i)=>`<div class="rvrow" data-r="${i}">
+    <div class="thumb">${r.imageUrl?`<img src="${esc(r.imageUrl)}" alt="صورة فكرة ${i+1}">`:`<span>بدون صورة · الصق صورة هنا بـ Ctrl + V</span>`}
+      <div class="acts"><button class="btn sm" data-ed="img">${r.imageUrl?"تغيير":"إضافة صورة"}</button>${r.imageUrl?`<button class="btn sm" data-ed="noimg" aria-label="إزالة الصورة">×</button>`:""}</div></div>
+    <div class="qbody">
+      <div class="qrow" style="justify-content:space-between;align-items:center"><b>فكرة ${i+1}</b>
+        <div class="grades" role="group" aria-label="تقييم فكرة ${i+1}">${["A","B","C"].map(g=>`<button type="button" class="g" data-ed="g" data-g="${g}" aria-pressed="${r.grade===g}">${g}</button>`).join("")}<button type="button" class="g x" data-ed="g" data-g="X" aria-pressed="${r.grade==="X"}">ملغي</button></div>
+      </div>
+      <textarea data-rf="note" rows="2" placeholder="ملاحظاتك على الفكرة">${esc(r.note)}</textarea>
+      <div><button class="btn sm" data-ed="del" ${st.rows.length<2?"disabled":""}>حذف الفكرة</button></div>
+    </div></div>`).join("")}</div>
+  <div class="bar"><button class="btn" data-ed="add">+ إضافة فكرة</button><button class="btn" data-ed="add5">+ 5 أفكار</button></div>
+  <div class="box">
+    <label class="field">رابط الملف بعد المراجعة (يوصل للموظف)<input type="url" dir="ltr" data-ef="reviewUrl" value="${esc(st.reviewUrl||"")}" placeholder="https://"></label>
+    <label class="field">ملاحظة عامة للموظف<textarea data-ef="overall" rows="3">${esc(st.overall)}</textarea></label>
+    <label class="chk"><input type="checkbox" data-ef="showGrades" ${st.showGrades?"checked":""}> إظهار حروف التقييم (A / B / C) للموظف مع الملاحظات</label>
+    <div class="status" id="rvSum"></div>
+    <div class="acts"><button class="btn" data-ed="draft">حفظ مسودة</button><button class="btn primary" data-ed="return">${f.status==="returned"?"تحديث وإرجاع للموظف":"اعتماد وإرجاع للموظف"}</button><span class="status" id="rvMsg"></span></div>
+  </div>`;
+  updateSum();
+}
+function updateSum(){
+  const st = S.rv[S.rvOpen], el = $("#rvSum"); if(!st || !el) return;
+  const c = {A:0,B:0,C:0,X:0,"":0}; st.rows.forEach(r => c[r.grade||""]++);
+  const n = c.A+c.B+c.C;
+  el.textContent = `${st.rows.length} فكرة · A ${c.A} · B ${c.B} · C ${c.C}${c.X?` · ملغي ${c.X}`:""}${c[""]?` · بدون تقييم ${c[""]}`:""} · المجموع ${c.A*2+c.B} / ${n*2}`;
+}
+function rvMsg(t, err, ok){ const m = $("#rvMsg"); if(m){ m.textContent = t||""; m.className = "status"+(err?" err":ok?" ok":""); } }
+function onEdInput(e){
+  const st = S.rv[S.rvOpen]; if(!st) return;
+  const ef = e.target.dataset.ef, rf = e.target.dataset.rf;
+  if(ef) st[ef] = e.target.type==="checkbox" ? e.target.checked : e.target.value;
+  if(rf){ const i = +e.target.closest("[data-r]").dataset.r; st.rows[i][rf] = e.target.value; }
+  updateSum();
+}
+$("#rvEdit").addEventListener("input", onEdInput);
+$("#rvEdit").addEventListener("change", onEdInput);
+let imgRow = -1;
+$("#rvEdit").addEventListener("click", async e => {
+  if(e.target.tagName==="IMG"){ lightbox(e.target.getAttribute("src")); return; }
+  const b = e.target.closest("[data-ed]"); if(!b) return;
+  const st = S.rv[S.rvOpen]; if(!st) return;
+  const act = b.dataset.ed, ri = b.closest("[data-r]") ? +b.closest("[data-r]").dataset.r : -1;
+  if(act==="back"){ closeEditor(); renderReview(); return; }
+  if(act==="g"){ st.rows[ri].grade = st.rows[ri].grade===b.dataset.g ? "" : b.dataset.g; renderEditor(); }
+  if(act==="add"){ st.rows.push(newRow()); renderEditor(); }
+  if(act==="add5"){ for(let k=0;k<5;k++) st.rows.push(newRow()); renderEditor(); }
+  if(act==="del" && st.rows.length>1){ st.rows.splice(ri,1); renderEditor(); }
+  if(act==="noimg"){ st.rows[ri].imageUrl=""; st.rows[ri].assetId=""; renderEditor(); }
+  if(act==="img"){ if(!S.assets){ rvMsg("رفع الصور غير متاح هنا.", true); return; } imgRow = ri; $("#rvImg").click(); }
+  if(act==="draft") saveDraft();
+  if(act==="return") doReturn();
+});
+async function setRowImage(ri, file){
+  const st = S.rv[S.rvOpen]; if(!st || !st.rows[ri] || !S.assets) return;
+  rvMsg("جارٍ رفع الصورة…");
+  try{ const up = await S.assets.upload(await shrink(file)); st.rows[ri].assetId = up.id; st.rows[ri].imageUrl = up.url; renderEditor(); rvMsg("تمت إضافة الصورة ✓", false, true); }
+  catch(err){ rvMsg("تعذّر رفع الصورة: "+(err?.message||err?.code||""), true); }
+}
+$("#rvImg").addEventListener("change", () => { const f = $("#rvImg").files[0]; $("#rvImg").value=""; if(f && imgRow>=0) setRowImage(imgRow, f); });
+function editorPaste(e){
+  const imgs = [...(e.clipboardData?.items||[])].filter(it=>it.kind==="file" && it.type.startsWith("image/")).map(it=>it.getAsFile()).filter(Boolean);
+  if(!imgs.length) return;
+  e.preventDefault();
+  const st = S.rv[S.rvOpen]; if(!st) return;
+  const focusRow = document.activeElement?.closest?.("[data-r]");
+  let ri = focusRow ? +focusRow.dataset.r : st.rows.findIndex(r=>!r.imageUrl);
+  if(ri<0){ st.rows.push(newRow()); ri = st.rows.length-1; }
+  setRowImage(ri, imgs[0]);
+}
+async function saveDraft(){
+  const f = curFile(), st = S.rv[S.rvOpen]; if(!f || !st) return;
+  const prev = S.drafts[draftId(f)] || {};
+  try{ await S.db.doc("drafts/"+draftId(f)).set({...prev, state:st, path:f.path, updatedAt:Date.now()}); rvMsg("تم حفظ المسودة ✓ (الموظف ما يشوفها)", false, true); }
+  catch(err){ rvMsg("تعذّر الحفظ: "+(err?.message||err?.code||""), true); }
+}
+async function doReturn(){
+  const f = curFile(), st = S.rv[S.rvOpen]; if(!f || !st) return;
+  if(!st.employeeId) return rvMsg("اختر صاحب الأفكار.", true);
+  if(!st.evaluator) return rvMsg("اختر مسؤول التقييم.", true);
+  if(!/^\d{4}-\d{2}$/.test(st.month||"")) return rvMsg("اختر الشهر.", true);
+  const miss = st.rows.findIndex(r=>!r.grade);
+  if(miss>=0) return rvMsg(`فكرة ${miss+1} بدون تقييم. اختر A أو B أو C أو ملغي.`, true);
+  const btns = [...$("#rvEdit").querySelectorAll("button")]; btns.forEach(b=>b.disabled=true);
+  rvMsg("جارٍ الحفظ والإرجاع…");
+  try{
+    const did = draftId(f), prev = S.drafts[did] || {};
+    for(const id of (prev.ideaIds||[])) await S.db.doc("ideas/"+id).delete().catch(()=>{});
+    const src = /^https:\/\//i.test(f.url||"") ? f.url : "", pdfUrl = f.assetId ? (/^https:\/\//i.test(f.assetUrl||"") ? f.assetUrl : "/_blob/"+f.assetId) : "";
+    const ids = [], t0 = Date.now();
+    for(const [i,r] of st.rows.entries()){
+      if(r.grade==="X") continue;
+      const ref = await S.db.collection("ideas").add({
+        employeeId:st.employeeId, employeeName:empName(st.employeeId), grade:r.grade, evaluator:st.evaluator,
+        title:(r.title||"").trim() || `${fileName(f)} · فكرة ${i+1}`, notes:(r.note||"").trim(), aiConfidence:"manual",
+        assetId:r.assetId||"", imageUrl:r.imageUrl||"", slideText:"", links:[], sourceUrl:src, pdfUrl,
+        month:st.month, createdAt:t0+i, fileName:fileName(f), submission:f.path });
+      ids.push(ref.id);
+    }
+    await S.db.doc("drafts/"+did).set({state:st, path:f.path, ideaIds:ids, updatedAt:Date.now(), returnedAt:Date.now()});
+    await S.db.doc(f.path).update({ status:"returned", returnedAt:Date.now(), review:{
+      url: /^https:\/\/\S+$/i.test((st.reviewUrl||"").trim()) ? st.reviewUrl.trim() : "",
+      overall:(st.overall||"").trim(), showGrades:!!st.showGrades,
+      items: st.rows.map((r,i)=>({ title:(r.title||"").trim()||`فكرة ${i+1}`, note:(r.note||"").trim(), cancelled:r.grade==="X", grade: st.showGrades && r.grade!=="X" ? r.grade : "" })) } });
+    if(!S.subs[f.uid]?.employeeId) S.db.doc("subs/"+f.uid).update({employeeId:st.employeeId}).catch(()=>{});
+    rvMsg(`تم ✓ ${ids.length} فكرة سُجّلت في الأفكار والتقرير، والملاحظات وصلت للموظف.`, false, true);
+  }catch(err){ rvMsg("تعذّر الإرجاع: "+(err?.message||err?.code||""), true); }
+  btns.forEach(b=>b.disabled=false);
+}
+
+// ---------- owner: permissions ----------
+// ---------- owner: members & invitations (external version) ----------
+const ROLE_OPTS = [["grader","مقيّم: يرفع ويقيّم ويعدّل"],["full","مشاهد: يشوف كل البيانات بدون تعديل"],["employee","موظف: يرفع ملفاته ويستلم الملاحظات"],["none","بدون صلاحية"]];
+const ROLE_SHORT = {grader:"مقيّم", full:"مشاهد", employee:"موظف", none:"بدون صلاحية"};
+const roleOptions = sel => ROLE_OPTS.map(([v,l])=>`<option value="${v}"${sel===v?" selected":""}>${l}</option>`).join("");
+const OWNER = (window.APP_CONFIG?.OWNER_EMAIL || "").toLowerCase();
+const EMAIL_RE = /^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/;
+S.members = {};
+let pendingMemDel = null;
+$("#invRole").innerHTML = roleOptions("employee");
+$("#invEmpF").hidden = false;
+$("#invRole").addEventListener("change", e => { $("#invEmpF").hidden = e.target.value!=="employee"; });
+function invMsg(t, err, ok){ const m=$("#invMsg"); m.textContent=t||""; m.className="status"+(err?" err":ok?" ok":""); }
+const inviteText = email => `هلا، تمت إضافتك في نظام راصد. ادخل من هذا الرابط بإيميلك (${email}):\n${window.APP_SIGN_IN_LINK(email)}`;
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch{ return false; } }
+
+$("#invForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("#invEmail").value.trim().toLowerCase(), role = $("#invRole").value, emp = $("#invEmp").value;
+  if(!EMAIL_RE.test(email)) return invMsg("اكتب إيميل صحيح.", true);
+  if(email===OWNER) return invMsg("هذا إيميل المالك، صلاحيته كاملة دائماً.", true);
+  if(role==="employee" && !emp) return invMsg("اختر اسم الموظف من القائمة.", true);
+  $("#invBtn").disabled = true;
+  try{
+    await S.db.doc("members/"+email).set({ ...(S.members[email]||{}), email, role, employeeId: role==="employee" ? emp : "", invitedAt: Date.now() });
+    let sent = false;
+    if($("#invSend").checked){ try{ await window.APP_SEND_INVITE(email); sent = true; }catch(err){ invMsg("تمت الإضافة، لكن تعذّر إرسال الإيميل: "+err.message+" — انسخ رابط الدعوة من الجدول وأرسله له.", true); } }
+    if(!$("#invSend").checked || sent){
+      const copied = await copyText(inviteText(email));
+      invMsg(`تمت إضافة ${email} ✓${sent?" ووصله رابط الدخول على إيميله.":""}${copied?" ونسخت لك رسالة الدعوة، تقدر تلصقها له بالواتساب.":""}`, false, true);
+    }
+    $("#invEmail").value = "";
+  }catch(err){ invMsg("تعذّرت الإضافة: "+(err?.message||err?.code||""), true); }
+  $("#invBtn").disabled = false;
+});
+
+function renderPerms(){
+  if(S.mode!=="owner") return;
+  if(document.activeElement!==$("#invEmp")) $("#invEmp").innerHTML = empOptions($("#invEmp").value||"");
+  const mem = Object.entries(S.members).map(([id,d])=>({id, ...d})).sort((a,b)=>(b.invitedAt||0)-(a.invitedAt||0));
+  const known = new Set(mem.map(m=>m.id));
+  const req = Object.entries(S.seen).map(([uid,d])=>({uid, ...d})).filter(s => s.email && s.email!==OWNER && !known.has(s.email));
+  $("#permWait").hidden = !req.length;
+  $("#permWait").textContent = req.length ? `${req.length} شخص دخل النظام بدون دعوة، وما يشوف أي شيء لين تحدد دوره.` : "";
+  $("#permReq").innerHTML = req.length ? `<div class="tablewrap ptw"><table class="pt"><thead><tr><th>دخل بدون دعوة</th><th>حدّد دوره</th></tr></thead><tbody>${req.map(s=>`<tr data-req="${esc(s.email)}"><td><span dir="ltr">${esc(s.email)}</span>${s.name?` · ${esc(s.name)}`:""}</td><td><select data-reqrole aria-label="الدور"><option value="">— اختر —</option>${roleOptions("")}</select></td></tr>`).join("")}</tbody></table></div>` : "";
+  $("#permEditors").innerHTML = mem.length ? `<div class="tablewrap ptw"><table class="pt"><thead><tr><th>العضو</th><th>الدور</th><th>الموظف المرتبط</th><th>الحالة</th><th></th></tr></thead><tbody>${mem.map(m=>{
+      const fs = m.uid ? (S.filesBy[m.uid]||[]) : [], p = fs.filter(f=>f.status!=="returned").length;
+      return `<tr data-mem="${esc(m.id)}"><td><span dir="ltr">${esc(m.id)}</span>${m.name?`<div class="status">${esc(m.name)}</div>`:""}</td>
+      <td><select data-mrole aria-label="الدور">${roleOptions(m.role||"")}</select></td>
+      <td>${m.role==="employee"?`<select data-memp aria-label="الموظف المرتبط">${empOptions(m.employeeId||"")}</select>${fs.length?`<div class="status">${fs.length} ملف${p?` · ${p} تنتظر`:""}</div>`:""}`:"—"}</td>
+      <td>${m.lastAt?`<span class="st returned">دخل · ${fmtDate(m.lastAt)}</span>`:`<span class="st pending">لم يدخل بعد</span>`}</td>
+      <td><div class="acts"><button type="button" class="btn sm" data-mact="copy">نسخ الدعوة</button>${m.lastAt?"":`<button type="button" class="btn sm" data-mact="resend">إعادة إرسال</button>`}<button type="button" class="btn sm ${pendingMemDel===m.id?"danger":""}" data-mact="del">${pendingMemDel===m.id?"تأكيد الحذف":"حذف"}</button></div></td></tr>`; }).join("")}</tbody></table></div>`
+    : `<div class="status">ما أضفت أحد للحين. اكتب إيميله فوق واختر دوره.</div>`;
+}
+$("#p-perms").addEventListener("change", async e => {
+  try{
+    const tr = e.target.closest("[data-mem]");
+    if(tr){ const id = tr.dataset.mem;
+      if(e.target.matches("[data-mrole]")) await S.db.doc("members/"+id).update({role:e.target.value});
+      if(e.target.matches("[data-memp]") && e.target.value) await S.db.doc("members/"+id).update({employeeId:e.target.value});
+    }
+    const rq = e.target.closest("[data-req]");
+    if(rq && e.target.value){ const email = rq.dataset.req; const s = Object.entries(S.seen).find(([,d])=>d.email===email);
+      await S.db.doc("members/"+email).set({email, role:e.target.value, employeeId:"", invitedAt:Date.now(), uid:s?.[0]||"", lastAt:s?.[1]?.at||0, name:s?.[1]?.name||""}); }
+  }catch(err){ banner("تعذّر حفظ الصلاحية: "+(err?.message||"")); }
+});
+$("#p-perms").addEventListener("click", async e => {
+  const b = e.target.closest("[data-mact]"); if(!b) return;
+  const id = b.closest("[data-mem]").dataset.mem, act = b.dataset.mact;
+  if(act==="copy"){ const ok = await copyText(inviteText(id)); b.textContent = ok ? "تم النسخ ✓" : "تعذّر النسخ"; setTimeout(()=>renderPerms(), 1500); }
+  if(act==="resend"){ b.disabled = true; try{ await window.APP_SEND_INVITE(id); b.textContent = "تم الإرسال ✓"; }catch(err){ b.textContent = "تعذّر"; banner("تعذّر إرسال الإيميل: "+err.message); } }
+  if(act==="del"){
+    if(pendingMemDel!==id){ pendingMemDel=id; renderPerms(); setTimeout(()=>{ if(pendingMemDel===id){ pendingMemDel=null; renderPerms(); } },3000); return; }
+    pendingMemDel=null;
+    try{ await S.db.doc("members/"+id).delete(); }catch(err){ banner("تعذّر الحذف: "+err.message); }
+  }
+});
+
+// ---------- data export (Claude version) / import (external version) ----------
+const extFor = t => ({"image/webp":"webp","image/png":"png","image/jpeg":"jpg","image/gif":"gif","application/pdf":"pdf"})[t] || "bin";
+const typeFor = n => ({webp:"image/webp",png:"image/png",jpg:"image/jpeg",gif:"image/gif",pdf:"application/pdf"})[String(n).split(".").pop()] || "application/octet-stream";
+const blobIdOf = v => (String(v||"").match(/\/_blob\/([0-9a-f]{32})/) || [])[1] || "";
+function xmsg(sel, t, err, ok){ const m = $(sel); if(m){ m.textContent = t||""; m.className = "status"+(err?" err":ok?" ok":""); } }
+$("#expBtn")?.addEventListener("click", async () => {
+  if(!S.downloads || typeof JSZip==="undefined") return xmsg("#expMsg", "التنزيل غير متاح هنا.", true);
+  const btn = $("#expBtn"); btn.disabled = true;
+  try{
+    const zip = new JSZip(), ids = new Set();
+    const data = { app:"rased", version:1, exportedAt:Date.now(), collections:{}, images:{} };
+    for(const [c, list] of Object.entries({employees:S.employees, ideas:S.ideas, applied:S.applied})){
+      data.collections[c] = {};
+      for(const d of list){ const {id, ...rest} = d; data.collections[c][id] = rest;
+        const b = blobIdOf(rest.imageUrl) || (/^[0-9a-f]{32}$/.test(rest.assetId||"") ? rest.assetId : ""); if(b) ids.add(b); }
+    }
+    data.pendingSubmissions = allFiles().filter(f=>f.status!=="returned").map(f=>({employee:acctName(f.uid), title:f.title||"", url:f.url||"", kind:f.kind||"", createdAt:f.createdAt||0}));
+    const arr = [...ids]; let n = 0, failed = 0;
+    for(let i=0; i<arr.length; i+=6){
+      await Promise.all(arr.slice(i,i+6).map(async id => {
+        try{ const r = await fetch("/_blob/"+id); if(!r.ok) throw 0; const b = await r.blob(); const name = id+"."+extFor(b.type); zip.file("images/"+name, b); data.images[id] = name; }
+        catch{ failed++; } n++;
+      }));
+      xmsg("#expMsg", `جارٍ تجهيز الصور… ${n} / ${arr.length}`);
+    }
+    zip.file("data.json", JSON.stringify(data));
+    xmsg("#expMsg", "جارٍ ضغط الملف…");
+    const blob = await zip.generateAsync({type:"blob"});
+    const d = new Date();
+    await S.downloads.save({filename:`rased-data-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.zip`, data:blob});
+    xmsg("#expMsg", `تم ✓ ${S.ideas.length} فكرة · ${S.applied.length} مطبّقة · ${S.employees.length} موظف · ${n-failed} صورة${failed?` (تعذّرت ${failed})`:""}.`, false, true);
+  }catch(err){ xmsg("#expMsg", err?.code==="declined" ? "تم إلغاء التنزيل." : "تعذّر التصدير: "+(err?.message||err?.code||""), true); }
+  btn.disabled = false;
+});
+$("#impBtn")?.addEventListener("click", () => $("#impFile").click());
+$("#impFile")?.addEventListener("change", async () => {
+  const f = $("#impFile").files[0]; $("#impFile").value = ""; if(!f) return;
+  const sb = window.__sb; if(!sb || typeof JSZip==="undefined") return xmsg("#impMsg", "الاستيراد غير متاح هنا.", true);
+  const btn = $("#impBtn"); btn.disabled = true;
+  try{
+    const zip = await JSZip.loadAsync(f);
+    const data = JSON.parse(await zip.file("data.json")?.async("string") || "{}");
+    if(data.app!=="rased") throw new Error("هذا الملف مو ملف بيانات راصد.");
+    const me = await S.user.me(), urls = {}, ids = Object.keys(data.images||{}); let n = 0;
+    for(let i=0; i<ids.length; i+=5){
+      await Promise.all(ids.slice(i,i+5).map(async id => {
+        const name = data.images[id], file = zip.file("images/"+name); if(!file) return;
+        const type = typeFor(name), path = `${me.id}/import/${name}`;
+        const { error } = await sb.storage.from("media").upload(path, new Blob([await file.async("arraybuffer")], {type}), {upsert:true, contentType:type});
+        if(error) throw error;
+        urls[id] = { path, url: sb.storage.from("media").getPublicUrl(path).data.publicUrl }; n++;
+      }));
+      xmsg("#impMsg", `رفع الصور… ${n} / ${ids.length}`);
+    }
+    const rows = [], now = new Date().toISOString();
+    for(const c of ["employees","ideas","applied"]){
+      for(const [id, d] of Object.entries(data.collections?.[c] || {})){
+        const x = {...d}, b = blobIdOf(x.imageUrl) || (urls[x.assetId] ? x.assetId : "");
+        if(b && urls[b]){ x.imageUrl = urls[b].url; x.assetId = urls[b].path; }
+        rows.push({ path:`${c}/${id}`, parent:c, id, data:x, updated_at:now });
+      }
+    }
+    for(let i=0; i<rows.length; i+=200){
+      const { error } = await sb.from("docs").upsert(rows.slice(i,i+200)); if(error) throw error;
+      xmsg("#impMsg", `حفظ البيانات… ${Math.min(i+200, rows.length)} / ${rows.length}`);
+    }
+    const cnt = c => Object.keys(data.collections?.[c]||{}).length;
+    xmsg("#impMsg", `تم الاستيراد ✓ ${cnt("ideas")} فكرة · ${cnt("applied")} مطبّقة · ${cnt("employees")} موظف · ${n} صورة. جارٍ تحديث الصفحة…`, false, true);
+    setTimeout(() => location.reload(), 2000);
+  }catch(err){ xmsg("#impMsg", "تعذّر الاستيراد: "+(err?.message||err?.code||""), true); btn.disabled = false; }
+});
+
+// ---------- misc ----------
+function lightbox(src){
+  const d=document.createElement("div"); d.className="lightbox"; d.innerHTML=`<img src="${esc(src)}" alt="">`;
+  d.addEventListener("click",()=>d.remove()); document.addEventListener("keydown",function k(e){ if(e.key==="Escape"){d.remove();document.removeEventListener("keydown",k);} });
+  document.body.appendChild(d);
+}
+function renderAll(){ renderEmployees(); renderQueue(); renderIdeas(); renderApplied(); renderReport(); renderReview(); renderPerms(); renderMine(); renderPub(); }
+renderAll();
+})();
+</script>
+
+
+</body>
+</html>

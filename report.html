@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>راصد — التقرير الشهري</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;700&display=swap">
+<style>body{margin:0;background:#0a0a0a;color:#f3eee3;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}</style>
+<style id="snapCss"></style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1 id="t">راصد</h1><p class="sub" id="s"></p></div>
+    <button class="btn" id="cp" type="button" hidden>نسخ التقرير كنص</button>
+  </header>
+  <div id="content"><p class="notice">جاري تحميل التقرير…</p></div>
+  <noscript><p>هذه الصفحة تحتاج JavaScript لعرض التقرير.</p></noscript>
+</div>
+<script src="config.js"></script>
+<script>
+(async () => {
+  const C = window.APP_CONFIG || {};
+  const $ = s => document.querySelector(s);
+  const msg = t => { const c = $("#content"); c.textContent = ""; const p = document.createElement("p"); p.className = "notice"; p.textContent = t; c.appendChild(p); };
+  const token = new URLSearchParams(location.search).get("t") || "";
+  if(!/^[a-z0-9]{32,}$/.test(token)) return msg("الرابط غير صحيح.");
+  let d;
+  try{
+    const r = await fetch(C.SUPABASE_URL + "/rest/v1/rpc/get_published_report", {
+      method: "POST",
+      headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + C.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_token: token })
+    });
+    if(!r.ok) throw new Error(r.status);
+    d = await r.json();
+  }catch(e){ return msg("تعذّر تحميل التقرير. حاول مرة ثانية."); }
+  if(!d || !d.html) return msg("هذا الرابط غير متاح أو تم إيقافه.");
+
+  // the snapshot is written by the owner only; still strip anything executable before showing it
+  const clean = html => {
+    const t = document.createElement("template"); t.innerHTML = html;
+    t.content.querySelectorAll("script,iframe,object,embed,link,meta,base,form").forEach(n => n.remove());
+    t.content.querySelectorAll("*").forEach(n => { for(const a of [...n.attributes]){
+      if(/^on/i.test(a.name) || (/^(href|src|xlink:href|action|formaction)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) n.removeAttribute(a.name);
+    }});
+    return t.content;
+  };
+  $("#snapCss").textContent = String(d.css || "").replace(/@import[^;]*;/gi, "");
+  $("#t").textContent = d.title || "التقرير الشهري";
+  document.title = "راصد — " + (d.title || "التقرير الشهري");
+  if(d.createdAt) $("#s").textContent = "آخر نشر: " + new Date(d.createdAt).toLocaleDateString("ar-u-nu-latn", { day:"numeric", month:"long", year:"numeric" });
+  const c = $("#content"); c.textContent = ""; c.style.display = "grid"; c.style.gap = "20px"; c.appendChild(clean(d.html));
+
+  if(d.text){
+    const b = $("#cp"); b.hidden = false;
+    b.addEventListener("click", async () => {
+      let ok = false;
+      try{ await navigator.clipboard.writeText(d.text); ok = true; }
+      catch{ const a = document.createElement("textarea"); a.value = d.text; document.body.appendChild(a); a.select(); try{ ok = document.execCommand("copy"); }catch{} a.remove(); }
+      b.textContent = ok ? "تم النسخ ✓" : "تعذّر النسخ";
+      setTimeout(() => { b.textContent = "نسخ التقرير كنص"; }, 2500);
+    });
+  }
+})();
+</script>
+</body>
+</html>
